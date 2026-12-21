@@ -156,6 +156,7 @@
     }
 
     const btn = $pz('pzPushSendBtn');
+
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'ĐANG GỬI...';
@@ -190,7 +191,6 @@
       alert('Đã xử lý gửi thông báo. Thành công: ' + count + '/' + total + '. Lỗi: ' + failed + '.');
 
       if ($pz('pzPushBody')) $pz('pzPushBody').value = '';
-
     } catch (error) {
       console.error('[PeakZone Push send]', error);
       alert('Gửi chưa thành công: ' + (error.message || error));
@@ -220,14 +220,12 @@
         <h3 class="font-display font-bold text-white">📢 Gửi thông báo đến điện thoại khách</h3>
         <p class="text-xs text-slate-400 mt-1">Gửi đến khách đã bật nhận thông báo của sân này.</p>
       </div>
-
       <label class="block text-xs text-slate-300">
         Tiêu đề
         <input id="pzPushTitle" maxlength="60"
           class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 p-2 text-sm text-white"
           value="📣 Pickleball Vân Trì" placeholder="Tiêu đề thông báo">
       </label>
-
       <label class="block text-xs text-slate-300">
         Nội dung
         <textarea id="pzPushBody" maxlength="240" rows="3"
@@ -238,7 +236,6 @@
         class="pz-btn-lime px-4 py-2 rounded-lg text-xs font-bold">
         📢 GỬI THÔNG BÁO TOÀN SÂN
       </button>
-
       <p class="text-[11px] text-slate-400">
         Chỉ khách đã cấp quyền và đăng ký nhận thông báo mới nhận được. Không gửi SMS.
       </p>
