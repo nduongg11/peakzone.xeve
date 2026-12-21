@@ -29,7 +29,7 @@
         subscription = await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(PZ_VAPID_PUBLIC_KEY)});
       }
       const json = subscription.toJSON();
-      const response = await sbClient.from('pz_push_subscriptions').upsert({
+      const response = await sbClient.from('pz_push_subscriptions').insert({
         court_code:pzCourtCode(), endpoint:json.endpoint,
         p256dh:json.keys && json.keys.p256dh, auth:json.keys && json.keys.auth,
         player_phone:pzPhone(), updated_at:new Date().toISOString()
@@ -40,6 +40,7 @@
     }catch(error){console.error('[PeakZone Push subscribe]',error);alert('Chưa đăng ký được thông báo: '+(error.message||error));}
   }
   window.pzEnablePush = pzEnablePush;
+  window.registerPushNotifications = pzEnablePush;
 
   function pzInjectGuestPush(){
     if(!pzIsGuest()) return;
