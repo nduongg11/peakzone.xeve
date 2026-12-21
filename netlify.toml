@@ -1,5 +1,3 @@
-
-# PeakZone static site
 [build]
-  publish = "."
-  command = ""
+publish = "peakzone-split"
+command = ""
