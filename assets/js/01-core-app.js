@@ -726,72 +726,37 @@
         }
 
         async function handleAdminLogin(e) {
-           
-async function handleAdminLogin(e) {
-    e.preventDefault();
-
-    const email = document.getElementById('loginAdminEmail').value.trim();
-    const pin = document.getElementById('loginAdminPin').value.trim();
-
-    await pullWithTimeout();
-
-    if (sbClient && !remoteReady && !hadLocalState) {
-        toast('Chưa kết nối được máy chủ — thử lại khi có mạng.', 'error');
-        return;
-    }
-
-    if (email.toLowerCase() !== String(state.settings.adminEmail || '').toLowerCase()) {
-        toast('Email này không phải chủ sân!', 'error');
-        return;
-    }
-
-    const hasPin = !!(state.settings.adminPinHash || state.settings.adminPin);
-
-    if (state.settings.adminPinHash) {
-        if ((await hashPin(pin)) !== state.settings.adminPinHash) {
-            toast('Sai mã PIN!', 'error');
-            return;
+            e.preventDefault();
+            const email = document.getElementById('loginAdminEmail').value.trim();
+            const pin = document.getElementById('loginAdminPin').value.trim();
+            await pullWithTimeout();
+            if (sbClient && !remoteReady && !hadLocalState) { toast('Chưa kết nối được máy chủ — thử lại khi có mạng.', 'error'); return; }
+            if (email.toLowerCase() !== String(state.settings.adminEmail || '').toLowerCase()) { toast('Email này không phải chủ sân!', 'error'); return; }
+            const hasPin = !!(state.settings.adminPinHash || state.settings.adminPin);
+            if (state.settings.adminPinHash) {
+                if ((await hashPin(pin)) !== state.settings.adminPinHash) { toast('Sai mã PIN!', 'error'); return; }
+            } else if (state.settings.adminPin) {
+                if (pin !== state.settings.adminPin) { toast('Sai mã PIN!', 'error'); return; }
+                state.settings.adminPinHash = await hashPin(pin); delete state.settings.adminPin; saveState();
+            }
+            let pushSessionReady = false;
+            try {
+                if (typeof window.pzCreatePushSession === 'function') {
+                    await window.pzCreatePushSession(email, pin);
+                    pushSessionReady = true;
+                }
+            } catch (pushAuthError) {
+                console.warn('[PeakZone Push] Không tạo được phiên gửi thông báo:', pushAuthError);
+                try { sessionStorage.removeItem('pz_push_owner_session'); } catch (er) {}
+            }
+            try { localStorage.setItem('pz_admin_email', email); } catch (er) {}
+            session = { role: 'admin', roomId: null, email, phone: '' };
+            window.session = session;
+            enterApp();
+            if (!pushSessionReady) setTimeout(() => toast('Đăng nhập thành công, nhưng chưa xác thực được gửi Push. Hãy kiểm tra Edge Function pz-send-push.', 'error'), 500);
+            setTimeout(() => { if (typeof announcePendingGuestRequests === 'function') announcePendingGuestRequests(); }, 700);
+            if (!hasPin) setTimeout(() => toast('⚠️ Chưa cài mã PIN! Vào Thiết lập để đặt PIN bảo vệ quyền chủ sân.', 'error'), 400);
         }
-    } else if (state.settings.adminPin) {
-        if (pin !== state.settings.adminPin) {
-            toast('Sai mã PIN!', 'error');
-            return;
-        }
-
-        state.settings.adminPinHash = await hashPin(pin);
-        delete state.settings.adminPin;
-        saveState();
-    }
-
-    try {
-        localStorage.setItem('pz_admin_email', email);
-    } catch (er) {}
-
-    session = { role: 'admin', roomId: null, email, phone: '' };
-    window.session = session;
-
-    // Tạo phiên gửi thông báo bằng chính email và PIN vừa xác thực.
-    if (typeof window.pzCreatePushSession === 'function' && hasPin) {
-        try {
-            await window.pzCreatePushSession(email, pin);
-        } catch (error) {
-            console.error('[PeakZone Push session]', error);
-        }
-    }
-
-    enterApp();
-
-    setTimeout(() => {
-        if (typeof announcePendingGuestRequests === 'function') {
-            announcePendingGuestRequests();
-        }
-    }, 700);
-
-    if (!hasPin) {
-        setTimeout(() => toast('⚠️ Chưa cài mã PIN! Vào Thiết lập để đặt PIN bảo vệ quyền chủ sân.', 'error'), 400);
-    }
-}
-
 
         async function handleGuestLoginLegacy(e) {
             e.preventDefault();
