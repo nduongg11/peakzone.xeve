@@ -1,0 +1,5 @@
+# PeakZone is a plain static site (HTML, CSS and JS loaded from CDNs) with no
+# package.json or build step, so Netlify only needs to publish the folder.
+[build]
+  publish = "peakzone-split"
+  command = ""
