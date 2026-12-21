@@ -11,7 +11,6 @@
     const raw = atob((value + pad).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(raw, c => c.charCodeAt(0));
   };
-
   const pzIsGuest = () => typeof session !== 'undefined' && session && session.role === 'guest';
   const pzIsAdmin = () => typeof session !== 'undefined' && session && session.role === 'admin';
   const pzCourtCode = () => typeof courtKey === 'function' ? courtKey() : 'PZ-HN01';
@@ -33,7 +32,6 @@
         court_code: pzCourtCode()
       })
     });
-
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok) {
@@ -68,7 +66,6 @@
       alert('App chưa kết nối Supabase.');
       return;
     }
-
     try {
       const permission = await Notification.requestPermission();
 
@@ -81,7 +78,6 @@
       await navigator.serviceWorker.ready;
 
       let subscription = await registration.pushManager.getSubscription();
-
       if (!subscription) {
         subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
@@ -90,7 +86,6 @@
       }
 
       const json = subscription.toJSON();
-
       const response = await sbClient.from('pz_push_subscriptions').upsert({
         court_code: pzCourtCode(),
         endpoint: json.endpoint,
@@ -101,7 +96,6 @@
       }, { onConflict: 'endpoint' });
 
       if (response.error) throw response.error;
-
       const status = $pz('pzPushGuestStatus');
       if (status) status.textContent = '✅ Điện thoại này đã đăng ký nhận thông báo từ sân.';
 
@@ -116,20 +110,17 @@
 
   function pzInjectGuestPush(){
     if (!pzIsGuest()) return;
-
     const home = $pz('guestHomeCard');
     if (!home || $pz('pzGuestPushCard')) return;
 
     const card = document.createElement('section');
     card.id = 'pzGuestPushCard';
     card.className = 'rounded-2xl border border-cyan-400/30 bg-slate-900/90 p-4 space-y-2';
-
     card.innerHTML = '<div class="font-extrabold text-white">🔔 Nhận thông báo từ sân</div>' +
       '<p class="text-xs text-slate-300">Bật một lần để nhận tin mời chơi, lịch hoạt động và thông báo từ chủ sân.</p>' +
       '<button type="button" onclick="pzEnablePush()" class="pz-btn-lime px-4 py-2 rounded-xl text-sm font-bold">BẬT THÔNG BÁO</button>' +
       '<p id="pzPushGuestStatus" class="text-xs text-slate-400">Bạn cần cho phép thông báo khi trình duyệt hỏi.</p>' +
       '<p class="text-[11px] text-slate-400">iPhone/iPad: cần thêm website ra Màn hình chính và mở app từ biểu tượng đó trước khi bật.</p>';
-
     home.insertBefore(card, home.firstChild);
   }
 
@@ -147,7 +138,6 @@
       alert('Vui lòng nhập tiêu đề và nội dung thông báo.');
       return;
     }
-
     const token = sessionStorage.getItem('pz_push_owner_session');
 
     if (!token) {
@@ -156,12 +146,10 @@
     }
 
     const btn = $pz('pzPushSendBtn');
-
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'ĐANG GỬI...';
     }
-
     try {
       const response = await fetch(SUPABASE_URL + '/functions/v1/' + PZ_PUSH_FUNCTION, {
         method: 'POST',
@@ -179,7 +167,6 @@
       });
 
       const result = await response.json().catch(() => ({}));
-
       if (!response.ok) {
         throw new Error(result.error || result.message || ('HTTP ' + response.status));
       }
@@ -207,7 +194,6 @@
   // Giao diện chủ sân: không còn ô mã bảo mật.
   function pzInjectAdminPanel(){
     if (!pzIsAdmin()) return;
-
     const tab = $pz('tab-settings');
     if (!tab || $pz('pzPushAdminPanel')) return;
 
@@ -252,7 +238,6 @@
       console.warn('[PeakZone Push UI]', error);
     }
   }
-
   document.addEventListener('DOMContentLoaded', () => {
     pzRefresh();
     setTimeout(pzRefresh, 700);
