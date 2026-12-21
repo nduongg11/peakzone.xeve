@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta name="google-site-verification" content="6SCm5jd6YELwBaYLrhLC0L9ZQXayfTWMMRk3h3V-v4M" />
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PeakZone">    <title>PeakZone Pro — Quản Lý Hoạt Động &amp; Nộp &amp; Húp Pickleball</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col">
+    <div id="pzPoweredByMark" aria-hidden="true" class="fixed top-3 right-4 z-[60] pointer-events-none select-none flex items-center gap-1.5 text-[9px] sm:text-[10px] tracking-[0.12em] text-slate-500/70"><span class="font-medium">POWERED BY</span><span class="font-semibold tracking-[0.16em] text-slate-500/90">THÙY DƯƠNG</span></div>
+
+    <div id="pzLoadingBar" class="hidden fixed top-0 left-0 right-0 z-[110] bg-[#2dd4bf] text-[#142238] text-[11px] font-bold py-1 px-4 flex items-center justify-center gap-2 shadow-md">
+        <span class="inline-block w-2 h-2 rounded-full bg-[#142238] animate-ping"></span>
+        <span id="pzLoadingText">Đang đồng bộ dữ liệu...</span>
+    </div>
+    <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- LOGIN GATE -->
+    <div id="loginGate" class="fixed inset-0 z-50 bg-[#142238] flex flex-col items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-4xl my-auto">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#2dd4bf] text-[#142238] shadow-lg shadow-[#2dd4bf]/20 mb-3 font-extrabold text-xl">
+                    PZ
+                </div>
+                <h1 class="font-display font-extrabold text-2xl sm:text-3xl text-white">
+                    PeakZone <span class="text-[#2dd4bf]">Pro</span>
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-400 mt-1">Hệ thống Quản lý Phòng Xé Vé, Điều Phối Sân &amp; Nộp &amp; Húp Pickleball</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="pz-card p-6 border-t-4 border-t-[#2dd4bf] flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-11 h-11 rounded-xl bg-[#2dd4bf]/15 text-[#2dd4bf] flex items-center justify-center text-xl">👑</div>
+                            <div>
+                                <h2 class="font-display font-bold text-lg text-white">Chủ sân (Quản trị)</h2>
+                                <p class="text-xs text-slate-400">Đăng nhập bằng Email để điều phối toàn cụm sân</p>
+                            </div>
+                        </div>
+                        <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Email chủ sân</label>
+                                <input type="email" id="loginAdminEmail" value="" placeholder="Email chủ sân" required class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#2dd4bf]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Mật khẩu / Mã PIN</label>
+                                <input type="password" id="loginAdminPin" placeholder="Để trống nếu chưa cài đặt..." class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#2dd4bf]">
+                            </div>
+                            <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-sm mt-2">
+                                Đăng nhập Chủ sân →
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="pz-card p-6 border-t-4 border-t-[#22d3ee] flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-11 h-11 rounded-xl bg-[#22d3ee]/15 text-[#22d3ee] flex items-center justify-center text-xl">🏓</div>
+                            <div>
+                                <h2 class="font-display font-bold text-lg text-white">Khách xé vé (VĐV)</h2>
+                                <p class="text-xs text-slate-400">Vào phòng xem sân live, giao lưu nước &amp; tự đăng ký</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-3 p-1 rounded-xl bg-[#142238] border border-[#40516a]">
+                            <button type="button" id="gLoginTabJoin" onclick="pzGuestLoginMode('join')" class="py-2 rounded-lg text-xs font-bold bg-[#22d3ee] text-[#142238]">🚪 Vào phòng</button>
+                            <button type="button" id="gLoginTabCreate" onclick="pzGuestLoginMode('create')" class="py-2 rounded-lg text-xs font-bold text-slate-300">🏟️ Tạo phòng</button>
+                        </div>
+                        <form id="guestLoginForm" onsubmit="handleGuestLogin(event)" class="space-y-3.5">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Mã sân</label>
+                                    <input type="text" id="loginCourtCode" required placeholder="PZ-HN01" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono font-bold text-sm uppercase outline-none focus:border-[#22d3ee]">
+                                </div>
+                                <div id="loginRoomCodeWrap">
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Mã phòng</label>
+                                    <input type="text" id="loginRoomCode" required placeholder="P01" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-mono font-bold text-sm uppercase outline-none focus:border-[#22d3ee]">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Tên khách</label>
+                                <input type="text" id="loginGuestName" required maxlength="60" placeholder="Nhập họ và tên của bạn" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Số điện thoại của bạn</label>
+                                <input type="tel" id="loginGuestPhone" required placeholder="vd: 0912345678" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white font-mono text-sm outline-none focus:border-[#22d3ee]">
+                            </div>
+                            <div id="loginCreateBox" class="hidden space-y-3">
+                                <label class="block"><span class="block text-xs font-semibold text-slate-300 mb-1">Tên phòng</span><input type="text" id="loginNewRoomName" maxlength="60" placeholder="VD: Phòng tối thứ 6" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]"><span class="block text-[10px] text-slate-400 mt-1 leading-snug">Tên hiển thị cho mọi người. VD: Phòng tối thứ 6</span></label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="block"><span class="block text-xs font-semibold text-slate-300 mb-1">Sân</span><input type="text" id="loginNewRoomCourts" value="Sân 1" placeholder="Sân 1, Sân 2" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]"><span class="block text-[10px] text-slate-400 mt-1 leading-snug">Cách nhau bằng dấu phẩy. VD: Sân 1, Sân 2</span></label>
+                                    <label class="block"><span class="block text-xs font-semibold text-slate-300 mb-1">Khung giờ</span><input type="text" id="loginNewRoomTime" value="18:00 - 20:00" placeholder="18:00 - 20:00" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]"><span class="block text-[10px] text-slate-400 mt-1 leading-snug">VD: 18:00 - 20:00</span></label>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="block"><span class="block text-xs font-semibold text-slate-300 mb-1">Số slot tối đa (người)</span><input type="number" id="loginNewRoomMax" value="12" min="2" placeholder="12" title="Số slot tối đa" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]"><span class="block text-[10px] text-slate-400 mt-1 leading-snug">Số người tối đa. VD: 12</span></label>
+                                    <label class="block"><span class="block text-xs font-semibold text-slate-300 mb-1">Giá vé (đ / người)</span><input type="number" id="loginNewRoomPrice" value="60000" step="5000" min="0" placeholder="60000" title="Giá vé (đ)" class="w-full px-3.5 py-2.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#22d3ee]"><span class="block text-[10px] text-slate-400 mt-1 leading-snug">VD: 60000 = 60.000đ</span></label>
+                                </div>
+                                <p class="text-[11px] text-slate-400">Bạn sẽ là người tạo phòng và được quyền điều phối sân. Mã phòng được tạo tự động.</p>
+                            </div>
+                            <div id="loginQuickRoomWrap">
+                                <p class="text-[11px] text-slate-400 mb-1.5">Điền nhanh phòng đang mở:</p>
+                                <div id="quickRoomChips" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                            <button type="submit" id="guestLoginSubmitBtn" class="w-full bg-[#22d3ee] hover:bg-[#67e8f9] text-[#142238] font-bold py-2.5 rounded-lg text-sm transition mt-2">
+                                Vào Phòng Xé Vé →
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 text-center">
+                <button type="button" id="btnPublicRankGate" onclick="openPublicRankView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1b2a3d] hover:bg-[#263449] border border-[#40516a] hover:border-[#2dd4bf]/40 text-xs font-semibold text-slate-200 transition">
+                    <span>🏆 Xem Bảng Xếp Hạng Công Khai (Khán giả)</span>
+                </button>
+                <p id="publicRankGateNote" class="text-[11px] text-slate-500 mt-1.5 hidden"></p>
+            </div>
+            <p class="text-center text-[11px] text-slate-500 mt-4">PeakZone Pro • Hệ Thống Bảng Xếp Hạng v3</p>
+        </div>
+    </div>
+
+    <!-- MAIN APP SHELL -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col lg:flex-row min-h-screen">
+        <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-[#142238]/75 z-30 hidden lg:hidden"></div>
+
+        <aside id="sidebar" class="pz-sidebar fixed lg:static inset-y-0 left-0 z-40 w-64 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+            <div class="p-4 border-b border-[#40516a] flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-[#2dd4bf] text-[#142238] flex items-center justify-center font-extrabold">PZ</div>
+                    <div>
+                        <div class="font-display font-extrabold text-sm text-white leading-tight">PeakZone <span class="text-[#2dd4bf]">Pro</span></div>
+                        <div class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Xé Vé &amp; Nước Giao Lưu</div>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+
+            <nav class="flex-1 p-3 space-y-5 overflow-y-auto text-sm">
+                <div>
+                    <p class="px-3 mb-1.5 text-[10px] font-bold tracking-widest text-slate-500 uppercase">Điều hành</p>
+                    <div class="space-y-0.5">
+                        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>📊 Dashboard tổng quan</span>
+                        </button>
+                        <button onclick="switchTab('rooms')" id="nav-rooms" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🏟️ Phòng xé vé</span>
+                            <span id="badge-rooms" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-[#2dd4bf]/15 text-[#2dd4bf]">0</span>
+                        </button>
+                        <button onclick="switchTab('roomDetail')" id="nav-roomDetail" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>⚡ Điều phối sân</span>
+                            <span class="flex items-center gap-1">
+                                <span id="badge-pending" class="hidden text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 animate-pulse">0</span>
+                                <span id="badge-active-matches" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">0</span>
+                            </span>
+                        </button>
+                        <button onclick="switchTab('courts')" id="nav-courts" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🎾 Quản lý sân &amp; Hoạt động tại sân</span>
+                        </button>
+                        <button onclick="switchTab('athletes')" id="nav-athletes" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🏅 Hồ sơ VĐV</span>
+                        </button>
+                        <button onclick="switchTab('rank')" id="nav-rank" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🏆 Bảng xếp hạng</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="px-3 mb-1.5 text-[10px] font-bold tracking-widest text-slate-500 uppercase">Nộp &amp; Húp &amp; Kho</p>
+                    <div class="space-y-0.5">
+                        <button onclick="switchTab('water')" id="nav-water" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🥤 Nộp &amp; Húp</span>
+                            <span id="badge-logs" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">0</span>
+                        </button>
+                        <button onclick="switchTab('inventory')" id="nav-inventory" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>📦 Kho vật phẩm</span>
+                        </button>
+                        <button onclick="switchTab('billing')" id="nav-billing" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>💳 Chốt tiền &amp; VietQR</span>
+                        </button>
+                    </div>
+                </div>
+
+                
+                <div id="navBizGroup">
+                    <p class="px-3 mb-1.5 text-[10px] font-bold tracking-widest text-amber-400/90 uppercase">Kinh doanh (Pro)</p>
+                    <div class="space-y-0.5">
+                        <button onclick="switchTab('bookings')" id="nav-bookings" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>📅 Đặt sân &amp; Bảng giá <span id="badge-guestreq" class="hidden ml-1 text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/25 text-amber-300 animate-pulse">0</span></span>
+                            <span id="badge-bookings" class="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">0</span>
+                        </button>
+                        <button onclick="switchTab('crm')" id="nav-crm" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>💎 Thành viên &amp; Ưu đãi</span>
+                        </button>
+                        <button onclick="switchTab('finance')" id="nav-finance" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>💼 Tài chính &amp; Lợi nhuận</span>
+                        </button>
+                        <button onclick="switchTab('courtPerf')" id="nav-courtPerf" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>📊 Hiệu suất từng sân</span>
+                        </button>
+                        <button onclick="switchTab('tournaments')" id="nav-tournaments" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🏆 Giải đấu Đơn / Đôi</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="navSystemGroup">
+                    <p class="px-3 mb-1.5 text-[10px] font-bold tracking-widest text-slate-500 uppercase">Hệ thống</p>
+                    <div class="space-y-0.5">
+                        <button onclick="switchTab('audit')" id="nav-audit" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>🔍 Kiểm tra &amp; Đối soát</span>
+                        </button>
+                        <button onclick="switchTab('staff')" id="nav-staff" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>👥 Nhân viên &amp; Audit Log</span>
+                        </button>
+                        <button onclick="switchTab('reports')" id="nav-reports" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>📈 Báo cáo &amp; Xuất file</span>
+                        </button>
+                        <button onclick="switchTab('settings')" id="nav-settings" class="pz-nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-left text-slate-300 font-medium">
+                            <span>⚙️ Thiết lập &amp; Supabase</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="p-3 border-t border-[#40516a] space-y-2">
+                <button onclick="openTvModal()" class="w-full pz-btn-sub py-2 rounded-lg text-xs font-semibold">📺 Màn hình TV Live</button>
+                <button onclick="logout()" class="w-full py-2 rounded-lg text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition">Đăng xuất / Đổi vai trò</button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0">
+            <header class="bg-[#172a42]/95 backdrop-blur border-b border-[#40516a] px-4 py-3 sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden pz-btn-sub p-2 rounded-lg text-sm">☰</button>
+                    <div class="min-w-0">
+                        <h1 id="headerVenueName" class="font-display font-extrabold text-sm sm:text-base text-white truncate">Cụm Sân Pickleball PeakZone</h1>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 mt-0.5">
+                            <span id="roleBadge" class="px-2 py-0.5 rounded font-bold bg-[#2dd4bf]/15 text-[#2dd4bf]">👑 Chủ sân</span>
+                            <span id="headerUserInfo" class="truncate">ngndng.11@gmail.com</span>
+                            <span id="syncBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-semibold">⚪ Local</span>
+                            <span class="hidden sm:inline">• Mã sân: <b id="headerCourtCode" class="text-[#22d3ee] font-mono">PZ-HN01</b></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openCheckinModal()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap">📸 Check-in FB</button>
+                    <button id="btnHeaderCreateRoom" onclick="openCreateRoomModal()" class="pz-btn-lime px-3.5 py-2 rounded-lg text-xs whitespace-nowrap">+ Tạo phòng xé vé</button>
+                    <button onclick="openTvModal()" class="hidden sm:inline-flex pz-btn-sub px-3 py-2 rounded-lg text-xs font-semibold">📺 TV Live</button>
+                </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-5 space-y-5 max-w-7xl w-full mx-auto">
+                <section id="tab-dashboard" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Sân / Hoạt động</p><p id="dashCourts" class="font-display font-extrabold text-2xl text-white mt-1">0 / 0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Doanh thu đã thu</p><p id="dashRevenue" class="font-display font-extrabold text-2xl text-[#2dd4bf] mt-1">0đ</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#22d3ee]"><p class="text-[11px] text-slate-400 uppercase">Nước xuất / Tồn</p><p id="dashWater" class="font-display font-extrabold text-2xl text-[#22d3ee] mt-1">0 / 0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-amber-400"><p class="text-[11px] text-slate-400 uppercase">Công nợ chưa thu</p><p id="dashDebt" class="font-display font-extrabold text-2xl text-amber-300 mt-1">0đ</p></div>
+                    </div>
+                    <div id="dashAlerts" class="space-y-2"></div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div class="pz-card p-5"><h3 class="font-display font-bold text-base text-white mb-3">Khung giờ cao điểm</h3><div id="dashHourlyChart" class="space-y-2.5 text-xs"></div></div>
+                        <div class="pz-card p-5"><h3 class="font-display font-bold text-base text-white mb-3">Cơ cấu thu hôm nay</h3><div id="dashSummaryBars" class="space-y-3 text-xs"></div></div>
+                    </div>
+                </section>
+
+                <section id="tab-rooms" class="space-y-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Phòng đang mở</p><p id="kpiRooms" class="font-display font-extrabold text-2xl text-white mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Tổng khách</p><p id="kpiPlayers" class="font-display font-extrabold text-2xl text-[#2dd4bf] mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#22d3ee]"><p class="text-[11px] text-slate-400 uppercase">Trận đang đánh</p><p id="kpiActiveMatches" class="font-display font-extrabold text-2xl text-[#22d3ee] mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-amber-400"><p class="text-[11px] text-slate-400 uppercase">Lượt giao lưu nước</p><p id="kpiLogs" class="font-display font-extrabold text-2xl text-amber-300 mt-1">0</p></div>
+                    </div>
+                    <div id="roomsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+                </section>
+
+                <section id="tab-roomDetail" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span id="rdCodeBadge" class="px-2.5 py-1 rounded-lg bg-[#2dd4bf]/15 text-[#2dd4bf] font-mono font-bold text-xs">P01</span>
+                            <select id="rdRoomSelect" onchange="selectedRoomId=this.value; renderRoomDetail();" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm font-semibold outline-none"></select>
+                            <span class="text-xs text-slate-400">Slot: <b id="rdSlotsCount" class="text-white">0/12</b></span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="openAddPlayerModal(selectedRoomId)" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">+ Thêm khách</button>
+                            <button onclick="openManualMatchModal()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">👥 Chọn tay Đội A/B</button>
+                            <button onclick="autoPairMatch()" class="pz-btn-lime px-3.5 py-2 rounded-lg text-xs">⚡ Ghép tự động</button>
+                            <button id="btnAutoDispatch" onclick="toggleAutoDispatch()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">🤖 Tự động: TẮT</button>
+                            <button onclick="deleteRoom(selectedRoomId)" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-500/20 text-rose-300">🗑️ Xóa phòng</button>
+                        </div>
+                    </div>
+
+                    <div id="rdPendingBox" class="hidden pz-card p-4 sm:p-5 border-l-4 border-l-amber-400">
+                        <h3 class="font-display font-bold text-sm text-amber-300 mb-3">⏳ Danh sách chờ duyệt (<span id="rdPendingCount">0</span>)</h3>
+                        <div id="rdPendingList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="lg:col-span-2 space-y-5">
+                            <div id="rdSmartAlerts" class="space-y-2"></div>
+                            <div class="pz-card p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-display font-bold text-sm text-[#22d3ee]">🎾 Nội dung thi đấu theo từng sân</h3><span class="text-[10px] text-slate-400">Cập nhật riêng từng sân • Đồng bộ trực tuyến</span></div>
+                                <div id="rdCourtMatchTypes" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                                <p class="text-[10px] text-slate-400">Khách trong phòng có thể đổi nội dung trước khi bắt đầu trận. Mỗi lựa chọn chỉ áp dụng cho đúng sân đó.</p>
+                            </div>
+                            <div id="rdSmartConfigBar" class="pz-card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-[#2dd4bf]/15 text-[#2dd4bf] font-bold">🧠 Ghép thông minh</span>
+                                    <label class="text-slate-400 flex items-center gap-1">Chế độ trận tiếp theo
+                                        <select id="scDefaultMatchType" onchange="updateRoomDefaultMatchType(this.value)" class="px-2 py-1 rounded bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-semibold text-xs outline-none">
+                                            <option value="OD">Đôi tự do (Open Doubles)</option><option value="MD">Đôi nam</option><option value="WD">Đôi nữ</option><option value="XD">Đôi nam nữ</option>
+                                            <option value="S">Đơn tự do (Singles)</option><option value="MS">Đơn nam</option><option value="WS">Đơn nữ</option>
+                                        </select>
+                                    </label>
+                                    <label class="text-slate-400 flex items-center gap-1">Chai mặc định / trận
+                                        <input id="rdDefaultBet" type="number" min="0" max="99" step="1" onchange="updateRoomDefaultBet(this.value)" class="w-14 px-2 py-1 rounded bg-[#142238] border border-[#40516a] text-lime-300 font-mono text-xs" title="Mức chai mặc định cho trận mới trong phòng">
+                                    </label>
+                                    <label class="text-slate-400 flex items-center gap-1">Lệch DUPR tối đa
+                                        <input id="scMaxGap" type="number" step="0.1" min="0.2" max="2.5" onchange="updateRoomSmartConfig()" class="w-16 px-2 py-1 rounded bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono text-xs">
+                                    </label>
+                                    <label class="text-slate-300 flex items-center gap-1 cursor-pointer">
+                                        <input id="scBalanceGender" type="checkbox" onchange="updateRoomSmartConfig()" class="rounded"> Cân bằng giới tính
+                                    </label>
+                                    <label class="text-slate-400 flex items-center gap-1">Cảnh báo chờ (phút)
+                                        <input id="scLongWaitMin" type="number" min="5" max="120" onchange="updateRoomSmartConfig()" class="w-14 px-2 py-1 rounded bg-[#142238] border border-[#40516a] text-amber-300 font-mono text-xs">
+                                    </label>
+                                </div>
+                                <button type="button" onclick="openMatchHistoryModal()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-bold">📜 Lịch sử trận</button>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="font-display font-bold text-sm text-[#22d3ee]">⚡ Trận đấu đang diễn ra</h3>
+                                    <span id="rdFreeCourtsInfo" class="text-[11px] text-slate-400"></span>
+                                </div>
+                                <div id="rdMatchesList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                            </div>
+                            <div class="pz-card p-4 sm:p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h3 class="font-display font-bold text-sm text-amber-300">⏳ Hàng chờ tự động (Ưu tiên theo lượt &amp; thời gian chờ)</h3>
+                                    <button type="button" onclick="runAutoSessionLoop(selectedRoomId)" class="text-[11px] font-bold text-[#2dd4bf] hover:underline">⚡ Xếp kín sân trống</button>
+                                </div>
+                                <div id="rdQueueList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                            </div>
+                            <div class="pz-card p-4 sm:p-5">
+                                <h3 class="font-display font-bold text-sm text-white mb-3">Danh sách khách trong phòng</h3>
+                                <div id="rdPlayersList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                            </div>
+                        </div>
+                        <div class="pz-card p-4 sm:p-5 h-fit">
+                            <h3 class="font-display font-bold text-sm text-[#2dd4bf] mb-3">🥤 Nhật ký giao lưu nước</h3>
+                            <div id="rdLogsList" class="space-y-2.5 max-h-[500px] overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="tab-courts" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 flex justify-between items-center">
+                        <h2 class="font-display font-bold text-lg text-white">🎾 Quản lý sân</h2>
+                        <button onclick="openAddCourtModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Thêm sân</button>
+                    </div>
+                    <div id="courtsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+                </section>
+
+                <section id="tab-athletes" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Họ tên</th><th class="py-2 px-3">SĐT</th><th class="py-2 px-3">Trình độ</th><th class="py-2 px-3 text-center">Điểm DUPR</th><th class="py-2 px-3 text-center">Trận</th><th class="py-2 px-3 text-center">Húp/Nộp</th></tr></thead>
+                            <tbody id="athletesTableBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="tab-rank" class="hidden space-y-4">
+                    <!-- Top Header & Actions -->
+                    <div class="pz-card p-4 sm:p-5 space-y-4 border-t-2 border-t-[#2dd4bf]/60">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">🏆 Bảng Xếp Hạng PeakZone Pro</h2>
+                                    <span id="lbRoleScopeBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#22d3ee]/15 text-[#22d3ee] border border-[#22d3ee]/30">Toàn quyền</span>
+                                </div>
+                                <p id="lbActiveScopeText" class="text-xs text-slate-400 mt-0.5">Toàn sân • Tuần này • Dữ liệu thực tế từ nhật ký hợp lệ</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" id="lbRefreshBtn" onclick="lbRefresh()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap">
+                                    <span id="lbRefreshIcon">🔄</span><span>Làm mới</span>
+                                </button>
+                                <button type="button" id="lbSavePresetBtn" onclick="openSaveRankPresetModal()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                                    ⭐ Lưu bộ lọc
+                                </button>
+                                <button type="button" id="lbPublicToggleBtn" onclick="togglePublicRankQuick()" class="hidden pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">
+                                    👁️ Công khai: TẮT
+                                </button>
+                                <button type="button" id="rankEditBtn" onclick="openRankEdit()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">✏️ Chỉnh số liệu</button>
+                                <button type="button" id="lbRecalcBtn" onclick="lbRecalcAndRefresh()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">🧮 Tính lại</button>
+                                <button type="button" id="rankCsvBtn" onclick="exportRankCsv()" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap">⬇️ Xuất CSV</button>
+                            </div>
+                        </div>
+
+                        <!-- Saved Favorite Filters Strip -->
+                        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                            <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">⭐ Yêu thích:</span>
+                            <div id="lbPresetsBar" class="flex items-center gap-1.5"></div>
+                        </div>
+
+                        <!-- 3 Content Group Tabs -->
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" id="lbTab-perf" onclick="lbSetTab('perf')" class="lb-tab-btn px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                                <span>🥇</span><span class="truncate">Thành tích</span>
+                            </button>
+                            <button type="button" id="lbTab-nh" onclick="lbSetTab('nh')" class="lb-tab-btn px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                                <span>🥤</span><span class="truncate">Nộp &amp; Húp</span>
+                            </button>
+                            <button type="button" id="lbTab-overview" onclick="lbSetTab('overview')" class="lb-tab-btn px-2 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">
+                                <span>👑</span><span class="truncate">Tổng hợp</span>
+                            </button>
+                        </div>
+
+                        <!-- Legacy Mode Compatibility Hidden Mirror (keeps old selectors safe) -->
+                        <div class="hidden">
+                            <button id="rankMode-week" onclick="setRankMode('week')"></button>
+                            <button id="rankMode-month" onclick="setRankMode('month')"></button>
+                            <button id="rankMode-all" onclick="setRankMode('all')"></button>
+                        </div>
+
+                        <!-- Mobile Filter Toggle -->
+                        <div class="flex md:hidden items-center justify-between gap-2 pt-1 border-t border-[#40516a]/80">
+                            <button type="button" onclick="lbToggleFilterPanel()" class="pz-btn-sub flex-1 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
+                                <span>⚙️ Bộ lọc kết hợp</span>
+                                <span id="lbFilterCountBadge" class="px-1.5 py-0.5 rounded-full bg-[#2dd4bf]/20 text-[#2dd4bf] text-[10px]">1</span>
+                            </button>
+                            <button type="button" onclick="lbResetFilters()" class="px-3 py-2 rounded-lg text-xs text-slate-400 hover:text-white border border-[#40516a]">Đặt lại</button>
+                        </div>
+
+                        <!-- Combined Filter Panel -->
+                        <div id="lbFilterPanel" class="hidden md:block space-y-3 pt-2 border-t border-[#40516a]/80">
+                            <!-- Time Filter Chips -->
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">📅 Khoảng thời gian</span>
+                                    <div id="rankNav" class="flex items-center gap-1.5">
+                                        <button type="button" onclick="shiftRank(-1)" class="pz-btn-sub px-2.5 py-1 rounded-lg text-xs font-bold" title="Kỳ trước">‹</button>
+                                        <span id="rankLabel" class="font-display font-bold text-xs text-white min-w-[140px] text-center"></span>
+                                        <button type="button" id="rankNext" onclick="shiftRank(1)" class="pz-btn-sub px-2.5 py-1 rounded-lg text-xs font-bold" title="Kỳ sau">›</button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" id="lbTime-today" onclick="lbSetTimePreset('today')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Hôm nay</button>
+                                    <button type="button" id="lbTime-yesterday" onclick="lbSetTimePreset('yesterday')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Hôm qua</button>
+                                    <button type="button" id="lbTime-7d" onclick="lbSetTimePreset('7d')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">7 ngày gần nhất</button>
+                                    <button type="button" id="lbTime-30d" onclick="lbSetTimePreset('30d')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">30 ngày gần nhất</button>
+                                    <button type="button" id="lbTime-thisWeek" onclick="lbSetTimePreset('thisWeek')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Tuần này</button>
+                                    <button type="button" id="lbTime-thisMonth" onclick="lbSetTimePreset('thisMonth')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Tháng này</button>
+                                    <button type="button" id="lbTime-lastMonth" onclick="lbSetTimePreset('lastMonth')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Tháng trước</button>
+                                    <button type="button" id="lbTime-custom" onclick="lbSetTimePreset('custom')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Tùy chọn ngày</button>
+                                    <button type="button" id="lbTime-all" onclick="lbSetTimePreset('all')" class="lb-chip px-2.5 py-1.5 rounded-lg text-[11px]">Toàn bộ lịch sử</button>
+                                </div>
+                                <div id="lbCustomDateRow" class="hidden flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#142238] border border-[#40516a]">
+                                    <label class="text-[11px] text-slate-400 flex items-center gap-1.5">Từ ngày
+                                        <input type="date" id="lbDateFrom" onchange="lbApplyCustomDates()" class="px-2.5 py-1 rounded-lg bg-[#1b2a3d] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]">
+                                    </label>
+                                    <label class="text-[11px] text-slate-400 flex items-center gap-1.5">Đến ngày
+                                        <input type="date" id="lbDateTo" onchange="lbApplyCustomDates()" class="px-2.5 py-1 rounded-lg bg-[#1b2a3d] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]">
+                                    </label>
+                                    <span id="lbDateErr" class="text-[11px] text-rose-400 hidden"></span>
+                                </div>
+                            </div>
+
+                            <!-- Combinable Scope Dropdowns -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Cơ sở
+                                    <select id="lbScopeFacility" onchange="lbSetScope('facilityId', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]"></select>
+                                </label>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Phòng chơi
+                                    <select id="lbScopeRoom" onchange="lbSetScope('roomId', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]"></select>
+                                </label>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Phiên chơi
+                                    <select id="lbScopeSession" onchange="lbSetScope('sessionId', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]"></select>
+                                </label>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Nhóm người chơi
+                                    <select id="lbScopeGroup" onchange="lbSetScope('group', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]"></select>
+                                </label>
+                                <label class="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">Vận động viên
+                                    <select id="lbScopePlayer" onchange="lbSetScope('playerKey', this.value)" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]"></select>
+                                </label>
+                            </div>
+
+                            <!-- Sort, Min Matches, Search & Reset -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+                                    <div id="lbPerfControls" class="flex flex-wrap items-center gap-2">
+                                        <label class="text-xs text-slate-400 flex items-center gap-1.5">Sắp xếp
+                                            <select id="lbPerfSort" onchange="lbSetPerfSort(this.value)" class="px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]">
+                                                <option value="gw">Số trận thắng nhiều nhất</option>
+                                                <option value="wr">Tỷ lệ thắng cao nhất</option>
+                                                <option value="gm">Tổng số trận tham gia</option>
+                                                <option value="streak">Chuỗi thắng dài nhất</option>
+                                                <option value="diff">Hiệu số điểm cao nhất</option>
+                                            </select>
+                                        </label>
+                                        <label id="lbMinMatchesWrap" class="text-xs text-slate-400 flex items-center gap-1.5">Trận tối thiểu
+                                            <select id="lbMinMatches" onchange="lbSetMinMatches(this.value)" class="px-2 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]">
+                                                <option value="1">≥ 1 trận</option>
+                                                <option value="2">≥ 2 trận</option>
+                                                <option value="3" selected>≥ 3 trận</option>
+                                                <option value="5">≥ 5 trận</option>
+                                                <option value="10">≥ 10 trận</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <div id="lbNhControls" class="hidden flex flex-wrap items-center gap-2">
+                                        <label class="text-xs text-slate-400 flex items-center gap-1.5">Tiêu chí Nộp &amp; Húp
+                                            <select id="lbNhSort" onchange="lbSetNhSort(this.value)" class="px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#2dd4bf]">
+                                                <option value="hupQty">Vua Húp (Tổng chai Húp)</option>
+                                                <option value="nopQty">Vua Nộp (Tổng chai Nộp)</option>
+                                                <option value="netHigh">Ròng cao nhất (Nộp − Húp)</option>
+                                                <option value="netLow">Ròng thấp nhất (Nộp − Húp)</option>
+                                                <option value="hupTurns">Số lượt Húp nhiều nhất</option>
+                                                <option value="nopTurns">Số lượt Nộp nhiều nhất</option>
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <input id="rankSearch" oninput="setRankQuery(this.value)" placeholder="🔍 Tìm tên VĐV..." class="px-3 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none focus:border-[#22d3ee] w-44 sm:w-52">
+                                    <!-- Keep legacy rankSort hidden synced for full compat -->
+                                    <select id="rankSort" class="hidden" onchange="setRankSort(this.value)">
+                                        <option value="bw">bw</option><option value="net">net</option><option value="gw">gw</option><option value="gm">gm</option><option value="wr">wr</option>
+                                    </select>
+                                </div>
+                                <button type="button" onclick="lbResetFilters()" class="hidden md:inline-flex text-xs text-slate-400 hover:text-[#2dd4bf] px-2.5 py-1.5 rounded-lg border border-transparent hover:border-[#40516a] transition">↺ Đặt lại bộ lọc</button>
+                            </div>
+                        </div>
+
+                        <!-- Non-monetary note & diagnostic warnings -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <p id="lbNonCashNote" class="text-slate-400">🤝 Vật phẩm giao lưu phi tiền mặt — thành tích thi đấu và Nộp &amp; Húp được thống kê tách biệt.</p>
+                            <span id="lbLastUpdated" class="text-slate-500 font-mono"></span>
+                        </div>
+                        <p id="rankNote" class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2 hidden"></p>
+                        <button id="rankEstOk" onclick="confirmRankEst()" class="hidden pz-btn-sub px-3 py-1.5 rounded-lg text-[11px] font-semibold">✔️ Đã kiểm tra số liệu, bỏ ghi chú ước tính</button>
+                    </div>
+
+                    <!-- Loading / Error Status Banner -->
+                    <div id="lbStateBanner" class="hidden"></div>
+
+                    <!-- KPI Summary Cards -->
+                    <div id="rankSummary" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+                    <!-- Athlete Focus Card (when filtering a specific VĐV or clicking a row) -->
+                    <div id="lbAthleteFocus" class="hidden pz-card p-4 sm:p-5 border-l-4 border-l-[#22d3ee] space-y-4"></div>
+
+                    <!-- VIEW 1: ACHIEVEMENT LEADERBOARD -->
+                    <div id="lbViewPerf" class="space-y-4">
+                        <div id="rankPodium" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                        <div class="pz-card p-4 sm:p-5 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-display font-bold text-sm sm:text-base text-white">🥇 Bảng Xếp Hạng Thành Tích Thi Đấu</h3>
+                                <span id="lbPerfCountTag" class="text-[11px] text-slate-400"></span>
+                            </div>
+                            <p id="lbScoreHint" class="hidden text-[11px] text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 rounded-lg px-3 py-1.5"></p>
+                            <!-- Desktop Table -->
+                            <div class="hidden md:block overflow-x-auto">
+                                <table class="w-full text-left border-collapse min-w-[740px]">
+                                    <thead>
+                                        <tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase">
+                                            <th class="py-2.5 px-3 w-20">Hạng</th>
+                                            <th class="py-2.5 px-3">Vận động viên</th>
+                                            <th class="py-2.5 px-3 text-center">Tổng trận</th>
+                                            <th class="py-2.5 px-3 text-center">Thắng</th>
+                                            <th class="py-2.5 px-3 text-center">Thua</th>
+                                            <th class="py-2.5 px-3 text-center">Tỷ lệ thắng</th>
+                                            <th class="py-2.5 px-3 text-center">Chuỗi thắng</th>
+                                            <th class="py-2.5 px-3 text-center">Hiệu số điểm</th>
+                                            <th class="py-2.5 px-3 text-center">Phong độ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rankBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                                </table>
+                            </div>
+                            <!-- Mobile Card List -->
+                            <div id="lbPerfMobileList" class="md:hidden space-y-2"></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">📊 Top trận thắng</h4>
+                                <div id="lbChartPerfTop"></div>
+                            </div>
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">📈 Hoạt động thi đấu theo ngày</h4>
+                                <div id="lbChartPerfDaily"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 2: NỘP & HÚP LEADERBOARD -->
+                    <div id="lbViewNh" class="hidden space-y-4">
+                        <div id="lbNhPodium" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+                        <div class="pz-card p-4 sm:p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-display font-bold text-sm sm:text-base text-white">🥤 Bảng Xếp Hạng Nộp &amp; Húp <span class="text-[11px] font-normal text-slate-400">(giao lưu phi tiền mặt)</span></h3>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Công thức: <b class="text-slate-200">Ròng = Tổng chai Nộp − Tổng chai Húp</b> • Tách rõ <b class="text-slate-200">số lượt giao dịch</b> và <b class="text-slate-200">số lượng vật phẩm</b>.</p>
+                                </div>
+                                <span id="lbNhCountTag" class="text-[11px] text-slate-400"></span>
+                            </div>
+                            <div class="hidden md:block overflow-x-auto">
+                                <table class="w-full text-left border-collapse min-w-[700px]">
+                                    <thead>
+                                        <tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase">
+                                            <th class="py-2.5 px-3 w-20">Hạng</th>
+                                            <th class="py-2.5 px-3">Người chơi &amp; Danh hiệu</th>
+                                            <th class="py-2.5 px-3 text-center">Lượt Nộp</th>
+                                            <th class="py-2.5 px-3 text-center">Lượt Húp</th>
+                                            <th class="py-2.5 px-3 text-center">Tổng chai Nộp</th>
+                                            <th class="py-2.5 px-3 text-center">Tổng chai Húp</th>
+                                            <th class="py-2.5 px-3 text-center">Ròng (Nộp − Húp)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lbNhBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                                </table>
+                            </div>
+                            <div id="lbNhMobileList" class="md:hidden space-y-2"></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">📊 So sánh Húp vs Nộp (Top 6)</h4>
+                                <div id="lbChartNhCompare"></div>
+                            </div>
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">📈 Tổng vật phẩm giao lưu theo ngày</h4>
+                                <div id="lbChartNhDaily"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VIEW 3: COMBINED TITLES OVERVIEW -->
+                    <div id="lbViewOverview" class="hidden space-y-4">
+                        <div class="pz-card p-4 sm:p-5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-display font-bold text-sm sm:text-base text-white">👑 Tổng Hợp Danh Hiệu Nổi Bật</h3>
+                                    <p class="text-[11px] text-slate-400">Chạm vào từng danh hiệu để mở ngay bảng xếp hạng chi tiết tương ứng.</p>
+                                </div>
+                            </div>
+                            <div id="lbTitlesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">📊 Top thành tích thắng</h4>
+                                <div id="lbChartOvPerf"></div>
+                            </div>
+                            <div class="pz-card p-4 space-y-2">
+                                <h4 class="font-display font-bold text-xs uppercase tracking-wider text-slate-300">🥤 Top giao lưu Húp / Nộp</h4>
+                                <div id="lbChartOvNh"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Historical Champions (preserved) -->
+                    <div id="rankHistoryCard" class="pz-card p-4 sm:p-5 hidden">
+                        <h3 class="font-display font-bold text-sm text-white mb-3">👑 Nhà vô địch các kỳ trước <span class="text-[10px] font-normal text-slate-400">(tự lưu từ nhật ký hợp lệ &amp; lịch sử tuần)</span></h3>
+                        <div id="rankHistory" class="space-y-1.5 text-xs"></div>
+                    </div>
+                </section>
+
+                <section id="tab-water" class="hidden space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="pz-card p-5 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-[#2dd4bf] font-bold uppercase">Vua Húp</p><p id="kingName" class="font-display font-extrabold text-xl text-white mt-0.5">Chưa có</p><p id="kingStats" class="text-xs text-slate-400"></p></div>
+                        <div class="pz-card p-5 border-l-4 border-l-[#22d3ee]"><p class="text-[11px] text-[#22d3ee] font-bold uppercase">Vua Nộp</p><p id="sponsorName" class="font-display font-extrabold text-xl text-white mt-0.5">Chưa có</p><p id="sponsorStats" class="text-xs text-slate-400"></p></div>
+                    </div>
+                    <div class="pz-card p-4 sm:p-5">
+                        <h3 class="font-display font-bold text-sm text-white mb-3">🏆 Bảng Danh Hiệu Vui Pickleball</h3>
+                        <div id="funTitlesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                    </div>
+                    <div class="pz-card p-4 sm:p-5 overflow-x-auto">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-display font-bold text-base text-white">🥤 Bảng tổng hợp nước giao lưu</h3>
+                            <button onclick="openOffCourtModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Ghi nhận ngoài sân</button>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[780px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Người chơi</th><th class="py-2 px-3">Phòng</th><th class="py-2 px-3 text-center">Húp</th><th class="py-2 px-3 text-center">Nộp</th><th class="py-2 px-3 text-center">Đã phát</th><th class="py-2 px-3 text-right">Nợ nước (chưa thu)</th><th class="py-2 px-3 text-right">Phát nước</th></tr></thead>
+                            <tbody id="waterBalanceBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="tab-inventory" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 overflow-x-auto">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-display font-bold text-base text-white">📦 Kho vật phẩm</h3>
+                            <button onclick="openWaterTxModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Nhập / Xuất</button>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[640px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Mặt hàng</th><th class="py-2 px-3 text-center">Tồn đầu</th><th class="py-2 px-3 text-center">Nhập</th><th class="py-2 px-3 text-center">Xuất</th><th class="py-2 px-3 text-center">Tồn cuối</th></tr></thead>
+                            <tbody id="inventoryBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section id="tab-billing" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4"><p class="text-[11px] text-slate-400">Tổng doanh thu</p><p id="billTotalRevenue" class="font-display font-extrabold text-xl text-white mt-1">0đ</p></div>
+                        <div class="pz-card p-4"><p class="text-[11px] text-slate-400">Đã thu</p><p id="billTotalPaid" class="font-display font-extrabold text-xl text-emerald-400 mt-1">0đ</p></div>
+                        <div class="pz-card p-4"><p class="text-[11px] text-slate-400">Chưa thu</p><p id="billTotalUnpaid" class="font-display font-extrabold text-xl text-amber-300 mt-1">0đ</p></div>
+                        <div class="pz-card p-4"><p class="text-[11px] text-slate-400">Tổng nước nộp</p><p id="billTotalContrib" class="font-display font-extrabold text-xl text-[#22d3ee] mt-1">0 chai</p></div>
+                    </div>
+                    <div id="adminBillingPanel" class="pz-card p-4 sm:p-5 overflow-x-auto space-y-3">
+                        <div class="flex flex-wrap justify-between gap-2">
+                            <input type="text" id="billSearch" oninput="renderBillingTab()" placeholder="Tìm tên khách..." class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none">
+                            <div class="flex gap-2">
+                                <button onclick="exportCsv()" class="pz-btn-sub px-3.5 py-2 rounded-lg text-xs font-bold">📥 Xuất CSV</button>
+                                <button onclick="closeShift()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">✅ Chốt ca</button>
+                            </div>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[640px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Khách</th><th class="py-2 px-3">Phòng</th><th class="py-2 px-3">Còn phải thu</th><th class="py-2 px-3">Chi tiết</th><th class="py-2 px-3 text-center">Trạng thái</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="billingTableBody" class="divide-y divide-[#40516a]/70 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="guestBillingPanel" class="hidden pz-card p-4 sm:p-5"><div id="guestBillResult" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>
+                </section>
+
+                <section id="tab-audit" class="hidden space-y-5">
+                    <div class="pz-card p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="font-display font-bold text-lg text-white">🔍 Bộ Công Cụ Kiểm Tra &amp; Đối Soát (8 mục)</h2>
+                                <p class="text-xs text-slate-400">Tính toán trực tiếp từ nhật ký giao dịch và lịch sử trận đấu hợp lệ (!undone), giữ nguyên 100% chức năng Phase 2.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="runReconciliation()" class="pz-btn-lime px-3.5 py-2 rounded-lg text-xs">✅ Chạy đối soát 8 mục</button>
+                                <button onclick="recalculateAllFromSource()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">🔄 Tính lại từ gốc</button>
+                                <button onclick="runSelfTestABC()" class="bg-[#22d3ee] hover:bg-[#67e8f9] text-[#142238] font-bold px-3 py-2 rounded-lg text-xs">🧪 Kiểm thử A/B/C</button>
+                                <button onclick="runLeaderboardTestSuite()" class="bg-[#2dd4bf] hover:bg-[#bef264] text-[#142238] font-bold px-3 py-2 rounded-lg text-xs">🏆 Kiểm thử BXH 10 mục</button>
+                                <button onclick="loadSampleRoomTest()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">📥 Nạp phòng mẫu P-TEST</button>
+                                <button onclick="exportBackupJson()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">💾 Sao lưu JSON</button>
+                                <button onclick="document.getElementById('importJsonInput').click()" class="pz-btn-sub px-3 py-2 rounded-lg text-xs font-bold">📂 Phục hồi JSON</button>
+                                <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importBackupJson(event)">
+                            </div>
+                        </div>
+                        <div id="auditSummaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                        <div id="auditIssuesBox" class="space-y-2"></div>
+                    </div>
+
+                    <div class="pz-card p-5 space-y-3">
+                        <h3 class="font-display font-bold text-base text-white">🧪 Kết quả Kiểm Thử Tự Động (A / B / C / D)</h3>
+                        <p class="text-xs text-slate-400">Dữ liệu kiểm thử chạy trên môi trường cô lập (không ảnh hưởng dữ liệu sân hiện tại). Công thức chuẩn: <b>Ròng = Nộp − Húp</b>.</p>
+                        <div id="selfTestResults" class="space-y-2 text-xs text-slate-300">Nhấn <b>"Kiểm thử A/B/C"</b> để xác minh toàn bộ công thức, sửa kết quả, hoàn tác và tải lại dữ liệu.</div>
+                    </div>
+                    <div class="pz-card p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="font-display font-bold text-base text-white">🏆 Kiểm Thử Hệ Thống Bảng Xếp Hạng (10 tình huống bắt buộc)</h3>
+                                <p class="text-xs text-slate-400">Chạy trên môi trường cô lập — không chạm vào dữ liệu thực tế của sân.</p>
+                            </div>
+                            <button onclick="runLeaderboardTestSuite()" class="pz-btn-lime px-3.5 py-2 rounded-lg text-xs">▶ Chạy 10 tình huống</button>
+                        </div>
+                        <div id="lbTestSuiteResults" class="space-y-1.5 text-xs text-slate-300">Nhấn <b>"Chạy 10 tình huống"</b> để kiểm tra tự động toàn bộ công thức, bộ lọc thời gian/phòng, đồng hạng, sửa/hoàn tác, tối thiểu trận và tải lại/đồng bộ.</div>
+                    </div>
+                </section>
+
+                <section id="tab-staff" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5"><h3 class="font-display font-bold text-base text-white mb-3">🛡️ Audit Log</h3><div id="auditLogList" class="space-y-2 text-xs"></div></div>
+                </section>
+
+                <section id="tab-reports" class="hidden space-y-5">
+                    <div id="reportCards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </section>
+
+                <section id="tab-tournaments" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 space-y-4">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg text-white">🏆 Tổ chức giải đấu</h2>
+                            <p class="text-xs text-slate-400 mt-1">Chủ sân có thể tùy chỉnh giải đấu cá nhân hoặc đồng đội theo thể thức Đơn 1 vs 1 hay Đôi 2 vs 2.</p>
+                        </div>
+                        <form id="pzTournamentForm" onsubmit="pzCreateTournament(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="text-xs text-slate-300">Tên giải đấu
+                                <input id="pzTournamentName" required maxlength="80" placeholder="Ví dụ: PeakZone Open tháng 1" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                            </label>
+                            <label class="text-xs text-slate-300">Ngày thi đấu
+                                <input id="pzTournamentDate" type="date" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                            </label>
+                            <label class="text-xs text-slate-300">Nội dung thi đấu
+                                <select id="pzTournamentMode" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                                    <option value="singles">Đơn – 1 vs 1</option>
+                                    <option value="doubles" selected>Đôi – 2 vs 2</option>
+                                </select>
+                            </label>
+                            <label class="text-xs text-slate-300">Thể thức
+                                <select id="pzTournamentFormat" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                                    <option value="knockout">Loại trực tiếp</option>
+                                    <option value="round_robin">Vòng tròn tính điểm</option>
+                                    <option value="groups_knockout">Vòng bảng + loại trực tiếp</option>
+                                </select>
+                            </label>
+                            <label class="text-xs text-slate-300">Số VĐV tối đa
+                                <input id="pzTournamentCapacity" type="number" min="2" max="256" value="32" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                                <span id="pzTournamentCapacityHint" class="block text-[10px] text-slate-500 mt-1">Đôi: số VĐV, cần số chẵn.</span>
+                            </label>
+                            <label class="text-xs text-slate-300">Mức phí tham gia (đ)
+                                <input id="pzTournamentFee" type="number" min="0" step="1000" value="0" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                            </label>
+                            <label class="text-xs text-slate-300 sm:col-span-2">Ghi chú / điều lệ
+                                <textarea id="pzTournamentNotes" rows="2" maxlength="1000" placeholder="Ví dụ: trình độ tham gia, luật tính điểm, giải thưởng..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></textarea>
+                            </label>
+                            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-[11px] text-slate-500">Có thể tạo nhiều giải với nội dung Đơn hoặc Đôi riêng biệt.</p>
+                                <button type="submit" class="pz-btn-lime px-5 py-2.5 rounded-lg text-sm font-bold">+ Tạo giải đấu</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="pz-card p-4 sm:p-5 space-y-3">
+                        <div class="flex items-center justify-between gap-2"><h3 class="font-display font-bold text-base text-white">Danh sách giải đấu</h3><span id="pzTournamentCount" class="text-xs text-slate-400">0 giải</span></div>
+                        <div id="pzTournamentList" class="space-y-3"><p class="text-xs text-slate-500">Chưa có giải đấu nào.</p></div>
+                    </div>
+                </section>
+
+                <section id="tab-settings" class="hidden space-y-5">
+                    <form onsubmit="saveSettingsForm(event)" class="pz-card p-5 space-y-4 max-w-2xl">
+                        <h2 class="font-display font-bold text-lg text-white">⚙️ Thiết lập cụm sân</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-300 mb-1">Tên cụm sân</label><input type="text" id="setVenueName" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Mã sân</label><input type="text" id="setCourtCode" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono text-sm uppercase"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Giá nước / chai</label><input type="number" id="setWaterPrice" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] text-sm"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Ngân hàng VietQR (VD: VietinBank / ICB / 970415)</label><input type="text" id="setBankCode" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm uppercase"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Số tài khoản</label><input type="text" id="setBankAcc" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Chủ tài khoản</label><input type="text" id="setBankOwner" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm uppercase"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Email chủ sân</label><input type="email" id="setAdminEmail" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></div>
+                            <div><label class="block text-xs text-slate-300 mb-1">Mã PIN mới <span class="text-slate-500">(≥ 4 ký tự, để trống = giữ nguyên)</span></label><input type="password" id="setAdminPin" autocomplete="new-password" placeholder="••••" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></div>
+                        </div>
+                        <div class="pt-3 border-t border-[#40516a] space-y-3">
+                            <h3 class="font-display font-bold text-sm text-[#2dd4bf]">🏆 Quyền hiển thị Bảng Xếp Hạng</h3>
+                            <label class="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer">
+                                <input type="checkbox" id="setPublicRankEnabled" class="mt-0.5 rounded">
+                                <span><b>Cho phép khán giả xem Bảng xếp hạng công khai</b><br><span class="text-[11px] text-slate-400">Chỉ hiển thị tên hiển thị &amp; chỉ số thi đấu/giao lưu — ẩn hoàn toàn SĐT, hóa đơn và nút chỉnh sửa.</span></span>
+                            </label>
+                            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                                <span class="text-slate-400">Link chia sẻ cho khán giả:</span>
+                                <code id="setPublicRankLink" class="px-2 py-1 rounded bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono break-all"></code>
+                                <button type="button" onclick="copyPublicRankLink()" class="pz-btn-sub px-2.5 py-1 rounded text-[11px] font-semibold">📋 Sao chép caption thẻ</button>
+                            </div>
+                            <label class="block text-xs text-slate-300 max-w-xs">Phạm vi BXH cho VĐV (Khách xé vé)
+                                <select id="setGuestRankScope" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                                    <option value="all">Xem toàn bộ cụm sân (chỉ đọc)</option>
+                                    <option value="room">Chỉ xem phòng đang tham gia</option>
+                                </select>
+                            </label>
+                        </div>
+                        <button type="submit" class="pz-btn-lime px-5 py-2.5 rounded-lg text-sm">Lưu thiết lập</button>
+                    
+
+
+
+</form>
+                    <div class="pz-card p-5 space-y-3 max-w-2xl">
+                        <h3 class="font-display font-bold text-base text-white">🏢 Quản lý cơ sở (dùng lọc Bảng xếp hạng)</h3>
+                        <p class="text-xs text-slate-400">Nếu cụm sân có nhiều cơ sở, thêm cơ sở ở đây để gắn cho từng phòng chơi và lọc BXH theo cơ sở.</p>
+                        <div id="setFacilitiesList" class="space-y-1.5 text-xs"></div>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="newFacCode" placeholder="Mã (vd: CS2)" class="w-28 px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono text-xs uppercase">
+                            <input type="text" id="newFacName" placeholder="Tên cơ sở (vd: PeakZone Cầu Giấy)" class="flex-1 min-w-[180px] px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                            <button type="button" onclick="addFacilityFromSettings()" class="pz-btn-sub px-3.5 py-2 rounded-lg text-xs font-bold">+ Thêm cơ sở</button>
+                        </div>
+                    </div>
+                </section>
+            
+                <!-- ==================== NHÓM C: ĐẶT SÂN & BẢNG GIÁ ==================== -->
+                <section id="tab-bookings" class="hidden space-y-5">
+                    <div id="guestReqPanel"></div>
+                    <div class="pz-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-t-[#22d3ee]/60">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">📅 Đặt Sân Trước &amp; Bảng Giá Cao/Thấp Điểm</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Quản lý nhiều cơ sở, bảng giá theo khung giờ, chống trùng lịch &amp; áp mã giảm giá tự động.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="bkFacFilter" onchange="renderBookingsTab()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs outline-none"></select>
+                            <button type="button" onclick="openPricingModal()" class="pz-btn-sub px-3.5 py-2 rounded-lg text-xs font-bold">💲 + Khung giá</button>
+                            <button type="button" onclick="openBookingModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Đặt sân mới</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Lượt đặt hôm nay</p><p id="bkKpiToday" class="font-display font-extrabold text-2xl text-white mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#22d3ee]"><p class="text-[11px] text-slate-400 uppercase">Tổng lượt đặt sân</p><p id="bkKpiTotal" class="font-display font-extrabold text-2xl text-[#22d3ee] mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-emerald-400"><p class="text-[11px] text-slate-400 uppercase">Đã thu từ đặt sân</p><p id="bkKpiPaid" class="font-display font-extrabold text-2xl text-emerald-400 mt-1">0đ</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-amber-400"><p class="text-[11px] text-slate-400 uppercase">Chưa thu đặt sân</p><p id="bkKpiDue" class="font-display font-extrabold text-2xl text-amber-300 mt-1">0đ</p></div>
+                    </div>
+
+                    <!-- Pricing rules -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white">💲 Bảng giá theo giờ cao điểm / thấp điểm</h3>
+                            <span class="text-[11px] text-slate-400">Hệ thống tự động áp dụng khung giá phù hợp khi tạo lịch đặt sân</span>
+                        </div>
+                        <div id="pricingRulesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Booking table -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white">📋 Danh sách lịch đặt sân trước</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="date" id="bkDateFilter" onchange="renderBookingsTab()" class="px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                                <select id="bkStatusFilter" onchange="renderBookingsTab()" class="px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                                    <option value="">Tất cả trạng thái</option>
+                                    <option value="confirmed">Đã đặt</option>
+                                    <option value="checked_in">Đã nhận sân</option>
+                                    <option value="completed">Hoàn tất</option>
+                                    <option value="cancelled">Đã hủy</option>
+                                </select>
+                                <button type="button" onclick="document.getElementById('bkDateFilter').value='';document.getElementById('bkStatusFilter').value='';renderBookingsTab()" class="pz-btn-sub px-2.5 py-1.5 rounded-lg text-xs">Tất cả ngày</button>
+                            </div>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[820px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Ngày / Giờ</th><th class="py-2 px-3">Cơ sở / Sân</th><th class="py-2 px-3">Khách hàng</th><th class="py-2 px-3 text-right">Thành tiền</th><th class="py-2 px-3 text-right">Đã thu / Nợ</th><th class="py-2 px-3 text-center">Trạng thái</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="bookingsTableBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ==================== NHÓM C: THÀNH VIÊN & ƯU ĐÃI ==================== -->
+                <section id="tab-crm" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-t-[#2dd4bf]/60">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">💎 Khách Hàng, Gói Thành Viên &amp; Khuyến Mãi</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Phân biệt khách vãng lai &amp; thành viên, quản lý gói tháng, theo dõi khách quay lại và mã giảm giá.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openPromoModal()" class="pz-btn-sub px-3.5 py-2 rounded-lg text-xs font-bold">🏷️ + Mã giảm giá</button>
+                            <button type="button" onclick="openPlanModal()" class="pz-btn-sub px-3.5 py-2 rounded-lg text-xs font-bold">📦 + Gói tháng</button>
+                            <button type="button" onclick="openMembershipModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Đăng ký thành viên</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Thành viên đang hoạt động</p><p id="crmKpiMembers" class="font-display font-extrabold text-2xl text-[#2dd4bf] mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#22d3ee]"><p class="text-[11px] text-slate-400 uppercase">Khách quay lại (≥ 2 lần)</p><p id="crmKpiRepeat" class="font-display font-extrabold text-2xl text-[#22d3ee] mt-1">0</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-emerald-400"><p class="text-[11px] text-slate-400 uppercase">Tỷ lệ giữ chân</p><p id="crmKpiRetention" class="font-display font-extrabold text-2xl text-emerald-400 mt-1">0%</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-amber-400"><p class="text-[11px] text-slate-400 uppercase">Mã giảm giá đang bật</p><p id="crmKpiPromos" class="font-display font-extrabold text-2xl text-amber-300 mt-1">0</p></div>
+                    </div>
+
+                    <!-- Member plans -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-white">📦 Các gói thành viên tháng</h3>
+                        <div id="memberPlansGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                    </div>
+
+                    <!-- Active memberships -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-white">👑 Danh sách khách thành viên</h3>
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Khách hàng</th><th class="py-2 px-3">Gói</th><th class="py-2 px-3 text-center">Hiệu lực</th><th class="py-2 px-3 text-center">Giờ tặng còn lại</th><th class="py-2 px-3 text-right">Đã thu</th><th class="py-2 px-3 text-center">Trạng thái</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="membershipsTableBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Frequent & Returning Customers -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white">🔁 Theo dõi khách hàng thường xuyên &amp; quay lại</h3>
+                            <span class="text-[11px] text-slate-400">Tổng hợp từ lịch đặt sân &amp; phòng xé vé</span>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Khách hàng</th><th class="py-2 px-3 text-center">Phân loại</th><th class="py-2 px-3 text-center">Số lần đến / đặt</th><th class="py-2 px-3 text-center">Gần nhất</th><th class="py-2 px-3 text-right">Tổng chi tiêu</th></tr></thead>
+                            <tbody id="repeatCustomersBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Promotions -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-white">🏷️ Khuyến mãi &amp; Mã giảm giá</h3>
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Mã</th><th class="py-2 px-3">Mức giảm</th><th class="py-2 px-3 text-right">Đơn tối thiểu</th><th class="py-2 px-3 text-center">Lượt dùng</th><th class="py-2 px-3 text-center">Hạn dùng</th><th class="py-2 px-3 text-center">Trạng thái</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="promosTableBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ==================== NHÓM C: TÀI CHÍNH & LỢI NHUẬN ==================== -->
+                <section id="tab-finance" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-t-emerald-400/60">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">💼 Tài Chính, Chi Phí &amp; Lợi Nhuận Ước Tính</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Doanh thu theo sân/phòng/nhân viên, chi phí điện/nước/nhân sự/mặt bằng, công nợ &amp; lịch sử thanh toán.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="finMode" onchange="finModeChanged()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs"><option value="day">Theo ngày</option><option value="month" selected>Theo tháng</option><option value="year">Theo năm</option><option value="all">Tất cả</option></select>
+                            <input type="date" id="finDayFilter" onchange="renderFinanceTab()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs hidden">
+                            <input type="month" id="finMonthFilter" onchange="renderFinanceTab()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                            <input type="number" id="finYearFilter" min="2000" max="2100" step="1" onchange="renderFinanceTab()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs hidden w-24" placeholder="Năm">
+                            <button type="button" onclick="openExpenseModal()" class="pz-btn-lime px-4 py-2 rounded-lg text-xs">+ Ghi nhận chi phí</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                        <div class="pz-card p-4 border-l-4 border-l-emerald-400"><p class="text-[11px] text-slate-400 uppercase">Doanh thu đã thu</p><p id="finKpiRev" class="font-display font-extrabold text-2xl text-emerald-400 mt-1">0đ</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-rose-400"><p class="text-[11px] text-slate-400 uppercase">Tổng chi phí</p><p id="finKpiExp" class="font-display font-extrabold text-2xl text-rose-400 mt-1">0đ</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-[#2dd4bf]"><p class="text-[11px] text-slate-400 uppercase">Lợi nhuận ước tính</p><p id="finKpiProfit" class="font-display font-extrabold text-2xl text-[#2dd4bf] mt-1">0đ</p></div>
+                        <div class="pz-card p-4 border-l-4 border-l-amber-400"><p class="text-[11px] text-slate-400 uppercase">Tổng công nợ phải thu</p><p id="finKpiDebt" class="font-display font-extrabold text-2xl text-amber-300 mt-1">0đ</p></div>
+                    </div>
+
+                    <!-- Revenue breakdown by Court / Room / Staff -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                        <div class="pz-card p-4 space-y-2"><h3 class="font-display font-bold text-sm text-white">🎾 Doanh thu theo sân</h3><div id="finRevByCourt" class="space-y-2 text-xs"></div></div>
+                        <div class="pz-card p-4 space-y-2"><h3 class="font-display font-bold text-sm text-white">🏟️ Doanh thu theo phòng</h3><div id="finRevByRoom" class="space-y-2 text-xs"></div></div>
+                        <div class="pz-card p-4 space-y-2"><h3 class="font-display font-bold text-sm text-white">👤 Doanh thu theo nhân viên</h3><div id="finRevByStaff" class="space-y-2 text-xs"></div></div>
+                    </div>
+
+                    <!-- Expenses list -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white">🧾 Chi phí điện, nước, nhân sự, thuê mặt bằng</h3>
+                            <span id="finExpBreakdown" class="text-[11px] text-slate-400"></span>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Ngày</th><th class="py-2 px-3">Hạng mục</th><th class="py-2 px-3">Nội dung</th><th class="py-2 px-3">Cơ sở</th><th class="py-2 px-3 text-right">Số tiền</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="expensesTableBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- Payment history -->
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white">💳 Lịch sử thanh toán chi tiết</h3>
+                            <select id="payHistTypeFilter" onchange="renderFinanceTab()" class="px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                                <option value="">Tất cả loại</option>
+                                <option value="ticket">Thu vé xé vé</option>
+                                <option value="water">Thu nước</option>
+                                <option value="booking">Thu đặt sân</option>
+                                <option value="membership">Thu gói thành viên</option>
+                                <option value="refund">Hoàn tiền</option>
+                            </select>
+                        </div>
+                        <table class="w-full text-left border-collapse min-w-[720px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Thời gian</th><th class="py-2 px-3">Loại</th><th class="py-2 px-3">Khách hàng</th><th class="py-2 px-3">Sân / Phòng</th><th class="py-2 px-3">Nhân viên</th><th class="py-2 px-3 text-right">Số tiền</th><th class="py-2 px-3 text-right">Thao tác</th></tr></thead>
+                            <tbody id="paymentHistoryBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ==================== NHÓM C: HIỆU SUẤT TỪNG SÂN ==================== -->
+                <section id="tab-courtPerf" class="hidden space-y-5">
+                    <div class="pz-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-t-amber-400/60">
+                        <div>
+                            <h2 class="font-display font-extrabold text-lg sm:text-xl text-white">📊 Báo Cáo Hiệu Suất Từng Sân</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Biết rõ sân nào hot, sân nào thường xuyên trống, và khung giờ nào mang lại doanh thu tốt nhất.</p>
+                        </div>
+                        <select id="cpRangeFilter" onchange="renderCourtPerfTab()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                            <option value="7">7 ngày gần nhất</option>
+                            <option value="30" selected>30 ngày gần nhất</option>
+                            <option value="all">Toàn bộ dữ liệu</option>
+                        </select>
+                    </div>
+
+                    <div id="cpHighlightsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+                    <div class="pz-card p-4 sm:p-5 space-y-3 overflow-x-auto">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-white">🎾 Bảng xếp hạng hiệu suất từng sân</h3>
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead><tr class="border-y border-[#40516a] text-[11px] text-slate-400 uppercase"><th class="py-2 px-3">Sân</th><th class="py-2 px-3 text-center">Tổng lượt / trận</th><th class="py-2 px-3 text-center">Tổng giờ dùng</th><th class="py-2 px-3 text-center">Tỷ lệ lấp đầy</th><th class="py-2 px-3 text-right">Doanh thu sân</th><th class="py-2 px-3 text-right">Doanh thu / giờ</th><th class="py-2 px-3 text-center">Đánh giá</th></tr></thead>
+                            <tbody id="cpCourtTableBody" class="divide-y divide-[#40516a]/70 text-xs"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pz-card p-4 sm:p-5 space-y-3">
+                        <h3 class="font-display font-bold text-sm sm:text-base text-white">🔥 Doanh thu &amp; mật độ sử dụng theo khung giờ vàng (06:00 – 22:00)</h3>
+                        <div id="cpHourlyBars" class="space-y-2.5 text-xs"></div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="createRoomModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">🏟️ Tạo phòng xé vé</h3><button onclick="closeModal('createRoomModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleCreateRoom(event)" class="space-y-3 max-h-[75vh] overflow-y-auto pr-1">
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Mã phòng</span><input type="text" id="crCode" required placeholder="P01" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-mono text-sm uppercase w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Ngắn gọn, không trùng. VD: P01</span></label>
+                    <div class="col-span-2"><label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Tên phòng</span><input type="text" id="crName" required placeholder="VD: Phòng tối thứ 6" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Tên hiển thị cho khách. VD: Phòng tối thứ 6</span></label></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Danh sách sân</span><input type="text" id="crCourt" value="Sân 1, Sân 2" placeholder="Sân 1, Sân 2, Sân 3" required class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Các sân của phòng, cách nhau bằng dấu phẩy. VD: Sân 1, Sân 2</span></label>
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Khung giờ</span><input type="text" id="crTime" value="18:00 - 20:00" placeholder="18:00 - 20:00" required class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Giờ bắt đầu - kết thúc. VD: 18:00 - 20:00</span></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Trình độ phòng</span><select id="crLevel" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm w-full"><option>Newbie</option><option selected>Trung Bình</option><option>Khá</option><option>Pro</option></select><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Mức chơi chung của phòng</span></label>
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Số slot tối đa (người)</span><input type="number" id="crMax" value="16" min="4" placeholder="16" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Số khách tối đa được vào phòng. VD: 16 (tối thiểu 4)</span></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Giá vé (đ / người)</span><input type="number" id="crPrice" value="60000" step="5000" min="0" placeholder="60000" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Tiền vé mỗi khách phải đóng. VD: 60000 = 60.000đ</span></label>
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Mức giao lưu (chai / trận)</span><input type="number" id="crBet" value="2" min="0" max="99" placeholder="2" title="Số chai Nộp &amp; Húp mặc định cho mỗi trận mới trong phòng" aria-label="Số chai mặc định mỗi trận" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] text-sm w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Số chai Nộp &amp; Húp mặc định mỗi trận mới. VD: 2 (trận đôi phải là số chẵn)</span></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Cơ sở</span><select id="crFacility" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs w-full" title="Cơ sở"></select><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Chọn cơ sở / chi nhánh của phòng</span></label>
+                    <label class="block"><span class="block text-[11px] font-semibold text-slate-300 mb-1">Tên phiên (tùy chọn)</span><input type="text" id="crSessionLabel" placeholder="VD: Ca tối 21/12" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs w-full"><span class="block text-[10px] font-normal text-slate-400 mt-1 leading-snug">Để trống cũng được. VD: Ca tối 21/12</span></label>
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Tạo phòng ngay</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="addPlayerModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 id="addPlayerModalTitle" class="font-display font-bold text-white">➕ Đăng ký vào phòng</h3><button onclick="closeModal('addPlayerModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleAddPlayer(event)" class="space-y-3">
+                <input type="hidden" id="apRoomId">
+                <input type="text" id="apName" required placeholder="Tên người chơi" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="apPhone" placeholder="SĐT" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                    <select id="apLevel" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"><option>Newbie</option><option selected>Trung Bình</option><option>Khá</option><option>Pro</option></select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <input type="number" id="apDuprSingles" step="0.001" min="2.0" max="8.0" placeholder="Đơn (mặc định 2.5)" value="2.5" class="w-full px-2 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-amber-300 font-mono text-xs" title="DUPR Đơn (Singles)">
+                        <input type="number" id="apDuprDoubles" step="0.001" min="2.0" max="8.0" placeholder="Đôi (mặc định 2.5)" value="2.5" class="w-full px-2 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] font-mono text-xs" title="DUPR Đôi (Doubles)">
+                    </div>
+                    <select id="apGender" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs"><option value="U">Giới tính (Chưa chọn)</option><option value="M">Nam</option><option value="F">Nữ</option></select>
+                </div>
+                <input type="text" id="apGroup" placeholder="Nhóm người chơi (tùy chọn, vd: Cố định, VIP, Đội 1)" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs">
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Xác nhận đăng ký</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="offCourtModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">🥤 Ghi nhận nước ngoài sân</h3><button onclick="closeModal('offCourtModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleOffCourtLog(event)" class="space-y-3">
+                <select id="ocWinner" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] text-sm"></select>
+                <select id="ocLoser" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee] text-sm"></select>
+                <input type="number" id="ocQty" value="2" min="1" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Lưu ghi nhận</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="editLogModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">✏️ Chỉnh sửa kết quả (Lưu lịch sử trước/sau)</h3><button onclick="closeModal('editLogModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleEditLogSave(event)" class="space-y-3">
+                <input type="hidden" id="elId">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Số lượng vật phẩm giao lưu</label>
+                    <input type="number" id="elQty" min="0" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] text-sm">
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300">
+                    <input type="checkbox" id="elSwap" class="rounded"> Đổi bên thắng ↔ bên thua
+                </label>
+                <div class="grid grid-cols-2 gap-2 text-xs text-slate-400">
+                    <label>Tỉ số đội A (tùy chọn)<input type="number" id="elScoreA" min="0" max="99" placeholder="Để trống = giữ nguyên" class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs"></label>
+                    <label>Tỉ số đội B (tùy chọn)<input type="number" id="elScoreB" min="0" max="99" placeholder="Để trống = giữ nguyên" class="mt-1 w-full px-2.5 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white text-xs"></label>
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Lý do chỉnh sửa</label>
+                    <input type="text" id="elReason" placeholder="vd: Ghi nhầm đội thắng" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Lưu thay đổi &amp; Tính lại thống kê</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="manualMatchModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">👥 Chọn tay Đội A / Đội B</h3><button onclick="closeModal('manualMatchModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleManualMatch(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Nội dung / Chế độ trận đấu</label>
+                    <select id="mmMatchType" disabled onchange="updateManualMatchSlots()" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-semibold text-sm outline-none">
+                        <option value="OD">Đôi tự do (Open Doubles)</option>
+                        <option value="MD">Đôi nam</option><option value="WD">Đôi nữ</option><option value="XD">Đôi nam nữ</option>
+                        <option value="S">Đơn tự do (Singles)</option><option value="MS">Đơn nam</option><option value="WS">Đơn nữ</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="mmA1" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                    <select id="mmA2" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                    <select id="mmB1" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                    <select id="mmB2" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="mmCourt" required onchange="syncManualMatchCourtType()" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                    <input type="number" id="mmQty" title="Số vật phẩm giao lưu Nộp & Húp mỗi người (0 = giao lưu vui)" value="2" min="0" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] text-sm">
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Bắt đầu trận</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="waterTxModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">📦 Giao dịch kho</h3><button onclick="closeModal('waterTxModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleWaterTx(event)" class="space-y-3">
+                <select id="wtProduct" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="wtType" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"><option value="in">Nhập kho (+)</option><option value="out">Xuất kho (-)</option><option value="adj">Kiểm kê (+)</option><option value="adjneg">Kiểm kê (−)</option></select>
+                    <input type="number" id="wtQty" value="1" min="1" class="px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Lưu giao dịch</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="addCourtModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">🎾 Thêm sân</h3><button onclick="closeModal('addCourtModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleAddCourt(event)" class="space-y-3">
+                <input type="text" id="ncCode" required placeholder="S05" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm uppercase">
+                <input type="text" id="ncName" required placeholder="Sân 5" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Lưu sân</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="rankEditModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">✏️ Chỉnh số liệu xếp hạng</h3><button onclick="closeModal('rankEditModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="saveRankEdit(event)" class="space-y-3">
+                <label class="block text-[11px] text-slate-400">VĐV
+                    <select id="reSel" onchange="loadRankEditValues()" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+                </label>
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="reName" placeholder="…hoặc tên người mới" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                    <input type="tel" id="rePhone" placeholder="SĐT (nếu có)" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                </div>
+                <label class="block text-[11px] text-slate-400">Ngày ghi nhận
+                    <input type="date" id="reDate" onchange="loadRankEditValues()" required class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm">
+                </label>
+                <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-400">
+                    <label>Trận thắng<input type="number" min="0" id="reGw" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></label>
+                    <label>Trận thua<input type="number" min="0" id="reGl" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></label>
+                    <label>Vật phẩm Húp<input type="number" min="0" id="reBw" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></label>
+                    <label>Vật phẩm Nộp<input type="number" min="0" id="reBl" class="w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></label>
+                </div>
+                <p id="reHint" class="text-[11px] text-amber-300"></p>
+                <button type="submit" class="w-full pz-btn-lime py-2 rounded-lg text-xs">Lưu số liệu (thay thế số của ngày này)</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="qrModal" class="fixed inset-0 bg-[#142238]/90 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-sm w-full p-5 text-center space-y-3">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">💳 VietQR</h3><button onclick="closeModal('qrModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <img id="qrImage" src="" alt="VietQR" class="w-52 h-52 mx-auto bg-white p-2 rounded-xl object-contain">
+            <p id="qrName" class="font-bold text-white"></p>
+            <p id="qrAmount" class="font-mono font-extrabold text-lg text-[#2dd4bf]"></p>
+            <p id="qrNote" class="text-xs font-mono text-[#22d3ee]"></p>
+            <div class="rounded-xl border border-[#334155] bg-[#142238] p-3 text-left space-y-2">
+                <p class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Mã chuyển khoản / nội dung chuyển khoản</p>
+                <div class="flex items-center gap-2">
+                    <code id="qrTransferCode" class="flex-1 text-lg font-extrabold tracking-wider text-[#2dd4bf] break-all">—</code>
+                    <button type="button" onclick="copyQrTransferCode()" class="pz-btn-lime px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap">Sao chép</button>
+                </div>
+                <p class="text-[10px] text-slate-400">Vui lòng nhập đúng mã này trong nội dung chuyển khoản để hệ thống tự đối soát.</p>
+            </div>
+            <p id="qrPaymentStatus" class="text-[11px] text-amber-300"></p>
+            <p class="text-[10px] text-slate-500">Trạng thái sẽ tự cập nhật sau khi SePay xác nhận tiền vào tài khoản MB Bank.</p>
+        </div>
+    </div>
+
+    <div id="tvModal" class="fixed inset-0 bg-[#142238] z-[60] hidden flex flex-col p-5 overflow-y-auto">
+        <div class="flex justify-between items-center border-b border-[#40516a] pb-3 mb-5">
+            <h2 class="font-display font-extrabold text-xl text-white">📺 PeakZone <span class="text-[#2dd4bf]">TV Live</span></h2>
+            <button onclick="closeModal('tvModal')" class="pz-btn-sub px-4 py-2 rounded-lg text-xs font-bold">Đóng ✕</button>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div id="tvMatches" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            <div class="pz-card p-5"><h3 class="font-bold text-[#2dd4bf] mb-3">👑 Top Vua Húp</h3><div id="tvLeaderboard" class="space-y-2"></div></div>
+        </div>
+    </div>
+
+    <div id="checkinModal" class="fixed inset-0 bg-[#142238]/90 z-[60] hidden flex justify-center p-4 overflow-y-auto">
+        <div class="pz-card max-w-lg w-full p-5 space-y-4 my-auto">
+            <div class="flex justify-between"><h3 class="font-display font-bold text-white">📸 Check-in Facebook</h3><button onclick="closeModal('checkinModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <div class="grid grid-cols-1 gap-2 text-xs">
+                <div id="ciPlayerBox" class="rounded-xl border-2 border-[#2dd4bf]/60 bg-[#2dd4bf]/5 p-3 space-y-2">
+                    <label id="ciPlayerLabel" class="block space-y-1"><span class="text-[#2dd4bf] font-extrabold text-xs">👤 CHỌN VĐV CHECK-IN</span><select id="ciPlayer" onchange="updateCheckinPreview()" class="w-full px-3 py-3 rounded-lg bg-[#142238] border border-[#2dd4bf]/50 text-white text-sm font-bold"></select></label>
+                    <button id="ciChoosePlayerBtn" type="button" onclick="focusCheckinPlayerPicker()" class="pz-btn-sub w-full rounded-lg py-2.5 text-xs font-extrabold">👤 Mở danh sách VĐV</button>
+                </div>
+            </div>
+            <section class="rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#0c1b2c] to-[#101827] p-3 space-y-3">
+                <div class="flex items-center justify-between gap-2"><div><p class="text-sm font-bold text-white">📷 Ảnh cá nhân tại sân</p><p class="text-[11px] text-slate-400">Chụp trực tiếp bằng camera, ảnh sẽ được ghép vào thẻ check-in.</p></div><span class="text-[10px] text-cyan-300 border border-cyan-400/30 rounded-full px-2 py-1">Tùy chọn</span></div>
+                <div id="ciCameraStage" class="relative overflow-hidden rounded-xl bg-black aspect-video flex items-center justify-center">
+                    <video id="ciCameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+                    <img id="ciPhotoPreview" alt="Ảnh check-in cá nhân" class="hidden w-full h-full object-cover" />
+                    <div id="ciCameraPlaceholder" class="text-center p-5"><div class="text-4xl mb-2">🤳</div><p class="text-xs text-slate-300">Bật camera để chụp ảnh check-in</p><p class="text-[10px] text-slate-500 mt-1">Trình duyệt sẽ hỏi quyền sử dụng camera.</p></div>
+                    <canvas id="ciCameraCanvas" class="hidden"></canvas>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="startCheckinCamera()" class="pz-btn-sub rounded-lg py-2 text-xs font-bold">Mở camera</button>
+                    <button type="button" onclick="switchCheckinCamera()" class="pz-btn-sub rounded-lg py-2 text-xs font-bold">Đổi camera</button>
+                    <button type="button" onclick="captureCheckinPhoto()" class="pz-btn-lime rounded-lg py-2 text-xs font-bold">Chụp ảnh</button>
+                    <button type="button" onclick="retakeCheckinPhoto()" class="pz-btn-sub rounded-lg py-2 text-xs font-bold">Chụp lại</button>
+                </div>
+                <p id="ciCameraStatus" class="text-[10px] text-slate-500" aria-live="polite">Camera chỉ bật khi bạn nhấn “Mở camera”. Ảnh được xử lý trên thiết bị, không tự tải lên máy chủ.</p>
+            </section>
+            <section id="ciPosterCard" class="rounded-2xl border border-cyan-400/50 overflow-hidden shadow-2xl" style="background:radial-gradient(circle at 100% 0%,#3b1835 0,transparent 36%),linear-gradient(145deg,#06111e,#0a1728 62%,#101c18)">
+                <div class="p-4 sm:p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2 text-[10px] sm:text-xs font-extrabold tracking-widest text-slate-300"><span>PEAKZONE PRO · SÂN PICKLEBALL</span><span id="ciPreviewDate"></span></div>
+                    <div class="inline-flex rounded-full border-2 border-lime-400 px-3 py-1 text-[10px] font-black tracking-widest text-lime-300">ĐỊA ĐIỂM THI ĐẤU</div>
+                    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><h2 id="ciPreviewVenue" class="text-3xl sm:text-4xl font-black uppercase leading-none tracking-tight text-white break-words"></h2><p class="mt-2 text-xs text-slate-300">Khoảnh khắc tại sân · PeakZone Pro</p></div><div class="text-4xl text-lime-300 shrink-0">🏓</div></div>
+                    <div class="relative overflow-hidden rounded-2xl border-2 border-cyan-400 bg-[#142844] aspect-video flex items-center justify-center">
+                        <img id="ciPosterPhoto" alt="Ảnh cá nhân trên thẻ check-in" class="absolute inset-0 w-full h-full object-cover hidden"/>
+                        <div id="ciPosterPhotoPlaceholder" class="text-center text-slate-400 p-5"><div class="text-5xl mb-2">📸</div><p class="font-bold">Ảnh cá nhân tại sân</p><p class="text-xs mt-1">Mở camera để chụp ảnh</p></div>
+                        <div class="absolute top-3 right-3 -rotate-6 rounded-lg border-2 border-pink-400 px-3 py-2 text-center text-pink-400 bg-slate-950/70 shadow-lg"><div class="text-[9px] font-black tracking-widest">PEAKZONE PRO</div><div class="text-sm font-black">XÁC THỰC SÂN</div></div>
+                        <div class="absolute bottom-3 left-3 right-3 text-left"><p id="ciPreviewTitle" class="inline-block rounded-lg px-3 py-2 text-sm sm:text-lg font-black text-slate-950 shadow-lg" style="background:linear-gradient(90deg,#ffd83d,#ff853b)">✦ DANH HIỆU NGƯỜI CHƠI</p><h3 id="ciPreviewName" class="mt-2 text-2xl sm:text-3xl font-black uppercase text-white drop-shadow-lg"></h3><p id="ciPreviewMeta" class="text-sm font-bold text-slate-200 drop-shadow"></p></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-xl border border-amber-300 p-2"><p class="text-[10px] font-bold tracking-widest text-slate-300">TRẬN</p><p id="ciPreviewMatches" class="text-3xl sm:text-4xl font-black text-amber-300"></p></div>
+                        <div class="rounded-xl border border-lime-400 p-2"><p class="text-[10px] font-bold tracking-widest text-slate-300">HÚP</p><div class="flex items-center justify-center gap-2"><p id="ciPreviewWon" class="text-3xl sm:text-4xl font-black text-lime-300"></p><svg aria-label="Chai nước" viewBox="0 0 32 52" class="w-5 h-8 sm:w-6 sm:h-10 text-lime-300" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h8v7l3 4v31a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4V14l3-4V3Z"/><path d="M12 10h8M10 20h13"/></svg></div></div>
+                        <div class="rounded-xl border border-cyan-400 p-2"><p class="text-[10px] font-bold tracking-widest text-slate-300">NỘP</p><div class="flex items-center justify-center gap-2"><p id="ciPreviewLost" class="text-3xl sm:text-4xl font-black text-cyan-300"></p><svg aria-label="Chai nước" viewBox="0 0 32 52" class="w-5 h-8 sm:w-6 sm:h-10 text-cyan-300" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h8v7l3 4v31a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4V14l3-4V3Z"/><path d="M12 10h8M10 20h13"/></svg></div></div>
+                    </div>
+                    <p id="ciPreviewNote" class="min-h-10 text-center text-sm italic font-bold text-pink-300 whitespace-pre-wrap break-words">“Caption giao lưu của bạn sẽ hiển thị tại đây.”</p>
+                    <div class="flex justify-between gap-2 text-[10px] font-bold tracking-wide text-slate-400"><span>PeakZone Pro · Official Check-in</span><span id="ciPreviewVenueFooter" class="text-right"></span></div>
+                </div>
+            </section>
+            <div class="space-y-2">
+                <label for="ciCaption" class="block text-xs font-bold text-lime-300">✍️ CAPTION TRÊN THẺ ẢNH — NGƯỜI CHƠI TỰ ĐIỀN</label>
+                <textarea id="ciCaption" rows="3" oninput="updateCheckinCaptionPreview()" placeholder="Ví dụ: Giao lưu cực cháy cùng anh em! Hẹn gặp ở trận chung kết..." class="w-full px-3 py-3 rounded-xl bg-[#142238] border border-lime-400/40 text-white text-sm placeholder:text-slate-500"></textarea>
+                <p class="text-[10px] text-slate-500">Caption này chỉ hiển thị trên thẻ ảnh VĐV. Caption đăng Facebook được random riêng ở ô bên dưới.</p>
+            </div>
+            <div class="space-y-2 rounded-xl border border-[#1877F2]/40 bg-[#1877F2]/5 p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="ciFbCaption" class="block text-xs font-bold text-[#60a5fa]">📘 CAPTION ĐĂNG FACEBOOK (NGẪU NHIÊN)</label>
+                    <button type="button" onclick="rollFbCaption()" class="pz-btn-sub px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">🎲 Random lại</button>
+                </div>
+                <textarea id="ciFbCaption" rows="3" placeholder="Bấm “Random lại” để đổi caption Facebook..." class="w-full px-3 py-2.5 rounded-xl bg-[#142238] border border-[#1877F2]/40 text-white text-sm placeholder:text-slate-500"></textarea>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-[10px] text-slate-500">Tự random mỗi lần mở check-in. Bạn có thể sửa tay, rồi bấm “Lưu vào ngân hàng” để dùng lại. Bấm “Facebook” sẽ dùng đúng caption này.</p>
+                    <button type="button" onclick="saveFbCaptionToBank()" class="pz-btn-sub px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">💾 Lưu vào ngân hàng</button>
+                    <button type="button" onclick="copyFbCaption()" class="pz-btn-sub px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">📋 Sao chép caption FB</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="copyCheckinCaption()" class="pz-btn-sub py-2 rounded-lg text-xs font-bold">📋 Sao chép caption thẻ</button>
+                <button type="button" onclick="downloadCheckinImage()" class="pz-btn-lime py-2 rounded-lg text-xs">⬇️ Tải ảnh</button>
+                <button type="button" onclick="shareToFacebook()" class="bg-[#1877F2] text-white font-bold py-2 rounded-lg text-xs">📘 Facebook</button>
+            </div>
+            <div class="pt-2 border-t border-slate-700/70">
+                <button type="button" onclick="closeModal('checkinModal')" aria-label="Thoát màn hình check-in" class="w-full flex items-center justify-center gap-2 rounded-xl border border-slate-500/70 bg-slate-800 hover:bg-slate-700 active:scale-[.99] text-white font-extrabold py-3 text-sm transition">
+                    <span aria-hidden="true">✕</span> Thoát check-in · Quay lại trang trước
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="saveRankPresetModal" class="fixed inset-0 bg-[#142238]/85 z-50 hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center">
+                <h3 class="font-display font-bold text-white">⭐ Lưu bộ lọc yêu thích</h3>
+                <button type="button" onclick="closeModal('saveRankPresetModal')" class="text-slate-400 text-xl">&times;</button>
+            </div>
+            <form onsubmit="handleSaveRankPreset(event)" class="space-y-3">
+                <p id="srpSummary" class="text-xs text-[#22d3ee] bg-[#142238] border border-[#40516a] rounded-lg px-3 py-2"></p>
+                <label class="block text-xs text-slate-300">Đặt tên bộ lọc
+                    <input type="text" id="srpName" required maxlength="40" placeholder="vd: Top hôm nay, Top tháng, Vua Húp phòng A" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm outline-none focus:border-[#2dd4bf]">
+                </label>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('saveRankPresetModal')" class="flex-1 pz-btn-sub py-2 rounded-lg text-xs font-semibold">Hủy</button>
+                    <button type="submit" class="flex-1 pz-btn-lime py-2 rounded-lg text-xs">Lưu bộ lọc</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="matchHistoryModal" class="fixed inset-0 bg-[#142238]/90 z-[65] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-4xl w-full p-5 space-y-4 max-h-[90vh] flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#40516a] pb-3">
+                <div>
+                    <h3 class="font-display font-bold text-lg text-white">📜 Lịch sử trận đấu chi tiết</h3>
+                    <p class="text-[11px] text-slate-400">Xem lại đội hình, tỷ số, kết quả, lịch sử chuyển sân và người ghi nhận.</p>
+                </div>
+                <button onclick="closeModal('matchHistoryModal')" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <select id="mhRoomFilter" onchange="renderMatchHistoryModal()" class="px-3 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select>
+                <select id="mhTypeFilter" onchange="renderMatchHistoryModal()" class="px-3 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-semibold">
+                    <option value="">Tất cả nội dung</option>
+                    <option value="S">Đơn (Singles)</option>
+                    <option value="MD">Đôi nam</option>
+                    <option value="WD">Đôi nữ</option>
+                    <option value="XD">Đôi nam nữ</option>
+                    <option value="OPEN">Tự do</option>
+                </select>
+                <input id="mhSearch" oninput="renderMatchHistoryModal()" placeholder="🔍 Tìm tên VĐV, sân..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-[#142238] border border-[#40516a] text-white">
+            </div>
+            <div id="mhList" class="overflow-y-auto space-y-2 pr-1 flex-1"></div>
+        </div>
+    </div>
+
+    <div id="transferCourtModal" class="fixed inset-0 bg-[#142238]/90 z-[65] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-sm w-full p-5 space-y-3">
+            <div class="flex justify-between items-center">
+                <h3 class="font-display font-bold text-white">🔀 Chuyển sân (Giữ nguyên dữ liệu)</h3>
+                <button onclick="closeModal('transferCourtModal')" class="text-slate-400 text-xl">&times;</button>
+            </div>
+            <p id="tcInfo" class="text-xs text-slate-300"></p>
+            <input type="hidden" id="tcMatchId">
+            <label class="block text-xs text-slate-400">Chọn sân mới
+                <select id="tcTargetCourt" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white text-sm"></select>
+            </label>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="closeModal('transferCourtModal')" class="flex-1 pz-btn-sub py-2 rounded-lg text-xs">Hủy</button>
+                <button type="button" onclick="confirmTransferCourt()" class="flex-1 pz-btn-lime py-2 rounded-lg text-xs">Xác nhận chuyển sân</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/01-core-app.js"></script>
+
+    <!-- ATHLETE PASSPORT & CROSS-VENUE PROFILE MODAL (GROUP B) -->
+    <div id="athleteProfileModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="pz-card max-w-4xl w-full p-4 sm:p-6 space-y-4 my-auto border border-[#2dd4bf]/35">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[#40516a] pb-3.5">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="apfCodeBadge" class="px-2.5 py-0.5 rounded-full bg-[#2dd4bf]/15 text-[#2dd4bf] border border-[#2dd4bf]/35 font-mono font-bold text-xs">PZ-VDV-00001</span>
+                        <span id="apfDuprBadge" class="px-2.5 py-0.5 rounded-full bg-[#22d3ee]/15 text-[#22d3ee] border border-[#22d3ee]/35 font-mono font-bold text-xs">DUPR 2.5</span>
+                        <span id="apfLevelBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Trung Bình</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">🌐 Hồ sơ xuyên sân</span>
+                    </div>
+                    <h3 id="apfName" class="font-display font-extrabold text-xl sm:text-2xl text-white">Tên Vận Động Viên</h3>
+                    <p id="apfSubMeta" class="text-xs text-slate-400">SĐT • Các sân & phòng đã tham gia</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="openQrCheckinModal(currentProfileKey)" class="pz-btn-sub px-3 py-1.5 rounded-lg text-xs font-bold">📱 QR Check-in</button>
+                    <button type="button" onclick="shareAthleteProfileLink(currentProfileKey)" class="pz-btn-lime px-3 py-1.5 rounded-lg text-xs">🔗 Chia sẻ hồ sơ</button>
+                    <button type="button" onclick="closeModal('athleteProfileModal')" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+                </div>
+            </div>
+
+            <!-- Badges strip -->
+            <div id="apfBadgesStrip" class="flex flex-wrap gap-1.5"></div>
+
+            <!-- Period filter chips -->
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-[#142238] p-2.5 rounded-xl border border-[#40516a]">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">📅 Thành tích theo kỳ:</span>
+                <div class="flex flex-wrap gap-1.5" id="apfPeriodChips">
+                    <button type="button" data-period="day" onclick="setProfilePeriod('day')" class="apf-pchip lb-chip px-2.5 py-1 rounded-lg text-[11px]">Hôm nay</button>
+                    <button type="button" data-period="week" onclick="setProfilePeriod('week')" class="apf-pchip lb-chip active px-2.5 py-1 rounded-lg text-[11px]">Tuần này</button>
+                    <button type="button" data-period="month" onclick="setProfilePeriod('month')" class="apf-pchip lb-chip px-2.5 py-1 rounded-lg text-[11px]">Tháng này</button>
+                    <button type="button" data-period="year" onclick="setProfilePeriod('year')" class="apf-pchip lb-chip px-2.5 py-1 rounded-lg text-[11px]">Năm nay</button>
+                    <button type="button" data-period="all" onclick="setProfilePeriod('all')" class="apf-pchip lb-chip px-2.5 py-1 rounded-lg text-[11px]">Toàn bộ</button>
+                </div>
+            </div>
+
+            <!-- KPIs in selected period -->
+            <div id="apfKpiGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+
+            <!-- Sub-tabs inside profile: matches | nh | dupr -->
+            <div class="grid grid-cols-3 gap-2">
+                <button type="button" id="apfTab-matches" onclick="setProfileSubTab('matches')" class="apf-stab lb-tab-btn active py-2 px-3 rounded-xl text-xs font-bold">🏓 Lịch sử thi đấu</button>
+                <button type="button" id="apfTab-nh" onclick="setProfileSubTab('nh')" class="apf-stab lb-tab-btn py-2 px-3 rounded-xl text-xs font-bold">🥤 Giao lưu vật phẩm</button>
+                <button type="button" id="apfTab-dupr" onclick="setProfileSubTab('dupr')" class="apf-stab lb-tab-btn py-2 px-3 rounded-xl text-xs font-bold">📈 Trình độ & DUPR</button>
+            </div>
+
+            <div id="apfBodyMatches" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            <div id="apfBodyNh" class="hidden space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            <div id="apfBodyDupr" class="hidden space-y-3 max-h-72 overflow-y-auto pr-1"></div>
+        </div>
+    </div>
+
+    <!-- QR CHECK-IN & QUICK REGISTER MODAL (GROUP B) -->
+    <div id="qrCheckinModal" class="fixed inset-0 bg-[#142238]/90 z-[75] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="pz-card max-w-lg w-full p-5 space-y-4 border border-[#22d3ee]/35">
+            <div class="flex justify-between items-center border-b border-[#40516a] pb-2.5">
+                <div>
+                    <h3 class="font-display font-bold text-white text-base">📱 QR Check-in & Đăng Ký Chơi Nhanh</h3>
+                    <p class="text-[11px] text-slate-400">Quét mã hoặc dùng link nhanh để tự điền mã sân, phòng & hồ sơ xuyên sân</p>
+                </div>
+                <button type="button" onclick="closeModal('qrCheckinModal')" class="text-slate-400 hover:text-white text-2xl">&times;</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <label class="text-slate-400">Chọn phòng
+                    <select id="qrcRoomSel" onchange="refreshQrCheckinPreview()" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select>
+                </label>
+                <label class="text-slate-400">Hồ sơ VĐV (tùy chọn)
+                    <select id="qrcAthleteSel" onchange="refreshQrCheckinPreview()" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf]"></select>
+                </label>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#142238] border border-[#40516a] flex flex-col sm:flex-row items-center gap-4">
+                <img id="qrcImg" src="" alt="QR Check-in" class="w-36 h-36 bg-white p-2 rounded-xl object-contain shrink-0">
+                <div class="space-y-1.5 text-xs min-w-0 flex-1">
+                    <p class="font-bold text-white text-sm" id="qrcTitle">Phòng • Mã sân</p>
+                    <p class="text-slate-400" id="qrcDesc">Quét QR bằng camera điện thoại để mở nhanh màn hình vào phòng hoặc đăng ký chơi.</p>
+                    <code id="qrcUrlText" class="block p-2 rounded bg-[#1b2a3d] border border-[#40516a] text-[#22d3ee] font-mono text-[10px] break-all"></code>
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button type="button" onclick="copyQrCheckinLink()" class="pz-btn-sub px-2.5 py-1 rounded text-[11px] font-bold">📋 Sao chép caption thẻ link</button>
+                        <button type="button" onclick="quickJoinFromQrContext()" class="pz-btn-lime px-2.5 py-1 rounded text-[11px]">⚡ Đăng ký nhanh vào phòng</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== MODALS NHÓM C ==================== -->
+    <div id="bookingModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">📅 Đặt sân trước</h3><button type="button" onclick="closeModal('bookingModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSaveBooking(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Cơ sở<select id="bkFac" onchange="calcBookingPreview()" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select></label>
+                    <label class="text-slate-400">Sân<select id="bkCourt" onchange="calcBookingPreview()" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select></label>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="text-slate-400">Ngày<input type="date" id="bkDate" required onchange="calcBookingPreview()" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">Từ giờ<input type="time" id="bkStart" value="18:00" required onchange="calcBookingPreview()" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">Đến giờ<input type="time" id="bkEnd" value="20:00" required onchange="calcBookingPreview()" class="mt-1 w-full px-2.5 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Tên khách<input type="text" id="bkCustName" required placeholder="Nguyễn Văn A" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">SĐT<input type="tel" id="bkCustPhone" placeholder="0912..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Mã giảm giá (nếu có)<input type="text" id="bkPromo" oninput="calcBookingPreview()" placeholder="VD: PZNEW10" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] uppercase font-mono"></label>
+                    <label class="text-slate-400">Đã cọc / thanh toán trước<input type="number" id="bkPaid" value="0" min="0" step="10000" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-emerald-400 font-mono"></label>
+                </div>
+                <div id="bkPricePreview" class="p-3 rounded-xl bg-[#142238] border border-[#40516a] text-slate-300"></div>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Xác nhận đặt sân</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="pricingModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">💲 Thêm khung giá cao/thấp điểm</h3><button type="button" onclick="closeModal('pricingModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSavePricing(event)" class="space-y-3 text-xs">
+                <label class="text-slate-400 block">Tên khung giá<input type="text" id="prName" required placeholder="VD: Giờ vàng buổi tối" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Cơ sở<select id="prFac" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select></label>
+                    <label class="text-slate-400">Giá / giờ (đ)<input type="number" id="prPrice" value="180000" min="0" step="10000" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-mono"></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Từ giờ<input type="time" id="prStart" value="17:00" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">Đến giờ<input type="time" id="prEnd" value="22:00" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <label class="text-slate-400 block">Loại ngày<select id="prDayType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"><option value="all">Tất cả các ngày (T2–CN)</option><option value="weekday">Ngày thường (T2–T6)</option><option value="weekend">Cuối tuần (T7–CN)</option></select></label>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Lưu khung giá</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="planModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">📦 Thêm gói thành viên tháng</h3><button type="button" onclick="closeModal('planModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSavePlan(event)" class="space-y-3 text-xs">
+                <label class="text-slate-400 block">Tên gói<input type="text" id="plName" required placeholder="VD: Gói Tháng VIP" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Giá gói (đ)<input type="number" id="plPrice" value="800000" min="0" step="50000" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] font-mono"></label>
+                    <label class="text-slate-400">Số ngày hiệu lực<input type="number" id="plDays" value="30" min="1" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Giảm giá đặt sân (%)<input type="number" id="plDiscount" value="15" min="0" max="100" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#22d3ee]"></label>
+                    <label class="text-slate-400">Giờ chơi tặng kèm<input type="number" id="plFreeHours" value="2" min="0" step="0.5" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Lưu gói tháng</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="membershipModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">👑 Đăng ký gói thành viên</h3><button type="button" onclick="closeModal('membershipModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSaveMembership(event)" class="space-y-3 text-xs">
+                <label class="text-slate-400 block">Chọn gói<select id="msPlan" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select></label>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Tên khách<input type="text" id="msName" required placeholder="Trần Thị B" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">SĐT<input type="tel" id="msPhone" required placeholder="0987..." class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <label class="text-slate-400 block">Ngày bắt đầu<input type="date" id="msStart" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Kích hoạt &amp; Ghi nhận thu tiền</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="promoModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">🏷️ Tạo mã giảm giá / khuyến mãi</h3><button type="button" onclick="closeModal('promoModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSavePromo(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Mã code<input type="text" id="pmCode" required placeholder="PZNEW10" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-[#2dd4bf] uppercase font-mono"></label>
+                    <label class="text-slate-400">Loại giảm<select id="pmType" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"><option value="percent">Giảm theo %</option><option value="fixed">Giảm tiền mặt (đ)</option></select></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Giá trị giảm<input type="number" id="pmValue" value="10" min="1" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white font-mono"></label>
+                    <label class="text-slate-400">Đơn tối thiểu (đ)<input type="number" id="pmMin" value="100000" min="0" step="10000" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white font-mono"></label>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Số lượt tối đa<input type="number" id="pmMax" value="50" min="1" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">Hạn sử dụng<input type="date" id="pmEnd" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                </div>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Lưu mã giảm giá</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="expenseModal" class="fixed inset-0 bg-[#142238]/90 z-[70] hidden flex items-center justify-center p-4">
+        <div class="pz-card max-w-md w-full p-5 space-y-3">
+            <div class="flex justify-between items-center"><h3 class="font-display font-bold text-white">🧾 Ghi nhận chi phí vận hành</h3><button type="button" onclick="closeModal('expenseModal')" class="text-slate-400 text-xl">&times;</button></div>
+            <form onsubmit="handleSaveExpense(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-slate-400">Ngày<input type="date" id="exDate" required class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                    <label class="text-slate-400">Hạng mục<select id="exCat" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"><option value="electric">⚡ Tiền điện</option><option value="water">💧 Tiền nước</option><option value="staff">👥 Lương nhân sự</option><option value="rent">🏠 Thuê mặt bằng</option><option value="maintenance">🛠️ Bảo trì / Vật tư</option><option value="other">📌 Khác</option></select></label>
+                </div>
+                <label class="text-slate-400 block">Cơ sở<select id="exFac" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></select></label>
+                <label class="text-slate-400 block">Nội dung<input type="text" id="exTitle" required placeholder="VD: Tiền điện tháng 12" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-white"></label>
+                <label class="text-slate-400 block">Số tiền (đ)<input type="number" id="exAmount" min="1000" step="1000" required placeholder="3500000" class="mt-1 w-full px-3 py-2 rounded-lg bg-[#142238] border border-[#40516a] text-rose-300 font-mono"></label>
+                <button type="submit" class="w-full pz-btn-lime py-2.5 rounded-lg text-xs">Lưu chi phí</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="assets/js/02-business-finance.js"></script>
+
+<!-- ==================== NHÓM D: QUẢN LÝ NỘP & HÚP & KHO VẬT PHẨM ==================== -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<button id="pzd-launcher" type="button">🥤 Nộp &amp; Húp (Nhóm D)</button>
+
+<div id="pzd-overlay" role="dialog" aria-modal="true" aria-label="Quản lý Nộp & Húp và kho vật phẩm">
+  <div class="pzd-shell">
+    <div class="pzd-header">
+      <h2>Nhóm D — Quản lý Nộp &amp; Húp và Kho vật phẩm</h2>
+      <button class="pzd-close" id="pzd-close-btn" type="button">Đóng ✕</button>
+    </div>
+    <div class="pzd-tabs" id="pzd-tabs">
+      <button class="pzd-tab active" data-tab="match">1. Giao dịch trận đấu</button>
+      <button class="pzd-tab" data-tab="rules">2. Quy tắc phân bổ</button>
+      <button class="pzd-tab" data-tab="inventory">3. Kho vật phẩm (Nhập/Xuất/Hỏng)</button>
+      <button class="pzd-tab" data-tab="outside">4. Giao dịch ngoài sân</button>
+      <button class="pzd-tab" data-tab="staff">5. Đối soát nhân viên</button>
+      <button class="pzd-tab" data-tab="rank">6. BXH Nộp &amp; Húp</button>
+      <button class="pzd-tab" data-tab="closing">7. Chốt sổ (Ngày/Ca/Tháng)</button>
+      <button class="pzd-tab" data-tab="audit">8. Lịch sử &amp; Hoàn tác</button>
+    </div>
+
+    <div class="pzd-body">
+      <div class="pzd-pane active" id="pzd-pane-match">
+        <div class="pzd-card">
+          <h3>Tạo giao dịch tự động từ trận đấu</h3>
+          <div class="pzd-form-row">
+            <div class="pzd-field"><label>Mã / Tên trận</label><input id="pzd-m-code" placeholder="VD: Sân 1 - Trận 05"></div>
+            <div class="pzd-field"><label>Quy tắc phân bổ</label><select id="pzd-m-rule"></select></div>
+            <div class="pzd-field"><label>Vật phẩm</label><select id="pzd-m-item"></select></div>
+            <div class="pzd-field"><label>Nhân viên trực</label><input id="pzd-m-staff" placeholder="VD: Minh Anh"></div>
+            <div class="pzd-field"><label>Ca trực</label>
+              <select id="pzd-m-shift"><option>Sáng</option><option>Chiều</option><option selected>Tối</option></select>
+            </div>
+          </div>
+          <div class="pzd-form-row">
+            <div class="pzd-field"><label>Đội thắng (cách nhau dấu phẩy)</label><input id="pzd-m-winners" placeholder="VD: An, Hải"></div>
+            <div class="pzd-field"><label>Đội thua (cách nhau dấu phẩy)</label><input id="pzd-m-losers" placeholder="VD: Bình, Khánh"></div>
+          </div>
+          <div class="pzd-muted" id="pzd-m-preview" style="margin-bottom:10px;">Nhập đội thắng/thua để xem trước mức phân bổ chính xác cho từng thành viên.</div>
+          <button class="pzd-btn" id="pzd-m-submit" type="button">+ Ghi nhận trận &amp; Trừ kho tự động</button>
+        </div>
+        <div class="pzd-card" style="margin-top:14px;">
+          <h3>Giao dịch trận đấu gần đây</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-m-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-rules">
+        <div class="pzd-card">
+          <h3>Thêm quy tắc phân bổ tùy chỉnh</h3>
+          <div class="pzd-form-row">
+            <div class="pzd-field"><label>Tên quy tắc</label><input id="pzd-r-name" placeholder="VD: Giao lưu chuẩn 2 phần thắng"></div>
+            <div class="pzd-field"><label>Cách tính tổng phần</label>
+              <select id="pzd-r-mode">
+                <option value="fixed_team">Cố định tổng phần cho đội thắng (chia đều thành viên)</option>
+                <option value="per_winner">Mỗi người thắng nhận X phần</option>
+                <option value="per_loser">Mỗi người thua nộp X phần (chia đều đội thắng)</option>
+              </select>
+            </div>
+            <div class="pzd-field"><label>Số phần (X)</label><input id="pzd-r-qty" type="number" step="0.5" value="2"></div>
+            <div class="pzd-field"><label>Ai chịu nộp?</label>
+              <select id="pzd-r-payer">
+                <option value="losers_even">Chia đều đội thua</option>
+                <option value="club">Quỹ sân / Không trừ người thua</option>
+              </select>
+            </div>
+          </div>
+          <button class="pzd-btn" id="pzd-r-add" type="button">+ Lưu quy tắc</button>
+        </div>
+        <div class="pzd-card" style="margin-top:14px;">
+          <h3>Danh sách quy tắc</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-r-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-inventory">
+        <div class="pzd-grid" id="pzd-inv-kpis" style="margin-bottom:14px;"></div>
+        <div class="pzd-grid">
+          <div class="pzd-card">
+            <h3>Thêm / Cập nhật danh mục vật phẩm</h3>
+            <div class="pzd-form-row">
+              <div class="pzd-field"><label>Tên vật phẩm</label><input id="pzd-i-name" placeholder="VD: Nước suối, Bánh bao, Cá..."></div>
+              <div class="pzd-field"><label>Đơn vị</label><input id="pzd-i-unit" placeholder="chai / cái / phần"></div>
+              <div class="pzd-field"><label>Đơn giá quy đổi (đ)</label><input id="pzd-i-price" type="number" value="10000"></div>
+            </div>
+            <button class="pzd-btn sec" id="pzd-i-add" type="button">+ Thêm vật phẩm</button>
+          </div>
+          <div class="pzd-card">
+            <h3>Lập phiếu kho (Nhập / Xuất / Hỏng / Thất thoát)</h3>
+            <div class="pzd-form-row">
+              <div class="pzd-field"><label>Vật phẩm</label><select id="pzd-s-item"></select></div>
+              <div class="pzd-field"><label>Loại phiếu</label>
+                <select id="pzd-s-type">
+                  <option value="in">Nhập kho (+)</option>
+                  <option value="out">Xuất dùng/bán (-)</option>
+                  <option value="damaged">Hỏng (-)</option>
+                  <option value="lost">Thất thoát (-)</option>
+                </select>
+              </div>
+              <div class="pzd-field"><label>Số lượng</label><input id="pzd-s-qty" type="number" step="0.5" value="1"></div>
+              <div class="pzd-field"><label>Nhân viên</label><input id="pzd-s-staff" placeholder="VD: Minh Anh"></div>
+              <div class="pzd-field"><label>Ghi chú</label><input id="pzd-s-note" placeholder="Lý do / NCC"></div>
+            </div>
+            <button class="pzd-btn" id="pzd-s-submit" type="button">Ghi phiếu kho</button>
+          </div>
+        </div>
+        <div class="pzd-card" style="margin-top:14px;">
+          <h3>Tồn kho hiện tại</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-inv-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-outside">
+        <div class="pzd-card">
+          <h3>Ghi nhận giao dịch ngoài sân</h3>
+          <div class="pzd-form-row">
+            <div class="pzd-field"><label>Người chơi / Khách</label><input id="pzd-o-player" placeholder="VD: Tuấn"></div>
+            <div class="pzd-field"><label>Loại</label>
+              <select id="pzd-o-kind">
+                <option value="receive">Húp / Nhận ngoài sân (-kho)</option>
+                <option value="contribute">Nộp / Đóng góp ngoài sân (+kho)</option>
+              </select>
+            </div>
+            <div class="pzd-field"><label>Vật phẩm</label><select id="pzd-o-item"></select></div>
+            <div class="pzd-field"><label>Số lượng</label><input id="pzd-o-qty" type="number" step="0.5" value="1"></div>
+            <div class="pzd-field"><label>Nhân viên</label><input id="pzd-o-staff" placeholder="VD: Minh Anh"></div>
+            <div class="pzd-field"><label>Ghi chú</label><input id="pzd-o-note" placeholder="VD: Mua thêm / Tài trợ"></div>
+          </div>
+          <button class="pzd-btn" id="pzd-o-submit" type="button">+ Lưu giao dịch ngoài sân</button>
+        </div>
+        <div class="pzd-card" style="margin-top:14px;">
+          <h3>Danh sách giao dịch ngoài sân</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-o-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-staff">
+        <div class="pzd-card">
+          <h3>Đối soát vật phẩm theo từng nhân viên</h3>
+          <p class="pzd-muted">Tổng hợp số lượng Nhập, Xuất trận, Hỏng, Thất thoát và Giao dịch ngoài sân do từng nhân viên phụ trách.</p>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-staff-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-rank">
+        <div class="pzd-grid">
+          <div class="pzd-card">
+            <h3>🏆 Top người nhận (Húp) nhiều nhất</h3>
+            <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-rank-win"></table></div>
+          </div>
+          <div class="pzd-card">
+            <h3>🤝 Top người đóng góp (Nộp) nhiều nhất</h3>
+            <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-rank-pay"></table></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-closing">
+        <div class="pzd-card">
+          <h3>Chốt sổ theo Ngày, Ca và Tháng</h3>
+          <div class="pzd-form-row">
+            <div class="pzd-field"><label>Kỳ chốt</label>
+              <select id="pzd-c-period">
+                <option value="day">Chốt theo Ngày</option>
+                <option value="shift">Chốt theo Ca</option>
+                <option value="month">Chốt theo Tháng</option>
+              </select>
+            </div>
+            <div class="pzd-field"><label>Nhãn kỳ (VD: 19/12/2026 - Tối)</label><input id="pzd-c-label" placeholder="Tự động điền nếu để trống"></div>
+            <div class="pzd-field"><label>Người chốt</label><input id="pzd-c-by" placeholder="VD: Chủ sân"></div>
+          </div>
+          <button class="pzd-btn warn" id="pzd-c-submit" type="button">🔒 Chốt sổ &amp; Lưu snapshot</button>
+        </div>
+        <div class="pzd-card" style="margin-top:14px;">
+          <h3>Lịch sử chốt sổ</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-c-table"></table></div>
+        </div>
+      </div>
+
+      <div class="pzd-pane" id="pzd-pane-audit">
+        <div class="pzd-card">
+          <h3>Lịch sử điều chỉnh &amp; Hoàn tác (Undo)</h3>
+          <div class="pzd-table-wrap"><table class="pzd-table" id="pzd-audit-table"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/03-inventory.js"></script>
+<div class="pt-4 mt-4 border-t border-[#40516a] space-y-3" id="guestConfigSection">
+    <div class="flex items-center justify-between">
+        <h3 class="font-display font-bold text-sm text-[#22d3ee]">
+            📱 Quản trị cấu hình Guest Check-in
+        </h3>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+            Đăng nhập trực tiếp (Không OTP)
+        </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-200 bg-[#142238]/60 p-3 rounded-xl border border-[#40516a]">
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="checkbox" id="setGuestCheckinEnabled" class="w-4 h-4 rounded accent-cyan-400">
+            <span>Bật tính năng Guest Check-in</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="checkbox" id="setGuestNewAthleteEnabled" class="w-4 h-4 rounded accent-cyan-400">
+            <span>Cho phép đăng ký VĐV mới</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="checkbox" id="setGuestMatchRegEnabled" class="w-4 h-4 rounded accent-cyan-400">
+            <span>Cho phép khách đăng ký trận</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white">
+            <input type="checkbox" id="setGuestPublicRankEnabled" class="w-4 h-4 rounded accent-cyan-400">
+            <span>Công khai Bảng Xếp Hạng (BXH)</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer hover:text-white sm:col-span-2">
+            <input type="checkbox" id="setGuestPublicNhEnabled" class="w-4 h-4 rounded accent-cyan-400">
+            <span>Công khai Sổ Nộp &amp; Húp cho khách trong phòng</span>
+        </label>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[#142238]/60 p-3 rounded-xl border border-[#40516a]">
+        <div>
+            <div class="text-xs font-medium text-slate-200">Thời hạn phiên truy cập (TTL)</div>
+            <div class="text-[10px] text-slate-400">Khách sẽ tự động đăng xuất khi hết thời gian này</div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <input
+                type="number"
+                id="setGuestSessionTtl"
+                min="15"
+                max="1440"
+                value="180"
+                class="w-20 px-2.5 py-1.5 rounded-lg bg-[#0f172a] border border-[#334155] text-white text-xs text-center focus:outline-none focus:border-cyan-400"
+            >
+            <span class="text-xs text-slate-400">phút</span>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2">
+        <button
+            type="button"
+            onclick="saveGuestConfig()"
+            class="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition"
+        >
+            Lưu cấu hình Guest
+        </button>
+    </div>
+
+    <div class="space-y-2 pt-1">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Phiên khách đang hoạt động</span>
+            <button
+                type="button"
+                onclick="loadActiveGuestSessions()"
+                class="text-[11px] text-cyan-400 hover:text-cyan-300 underline"
+            >
+                Làm mới
+            </button>
+        </div>
+        <div id="activeGuestSessionsList" class="space-y-1.5 text-[11px] text-slate-400 bg-[#142238]/40 p-2.5 rounded-xl border border-[#40516a] max-h-48 overflow-y-auto">
+            Chưa có phiên khách nào đang hoạt động.
+        </div>
+    </div>
+</div>
+
+<script src="assets/js/04-guest-security.js"></script>
+<!-- === UPGRADE: BACKUP/RESET + MENU 3 GẠCH NHÓM NỘP HÚP === -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<!-- Menu 3 gạch: Nhóm Nộp Húp -->
+<div id="pzNopHupFabWrap">
+  <div id="pzNopHupMenu">
+    <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;padding:2px 6px;">
+      Nhóm Nộp Húp
+    </div>
+    <button type="button" class="pz-nh-menu-btn" onclick="pzCloseNopHupMenu(); switchTab('water'); openOffCourtModal && openOffCourtModal();">
+      💸 Nộp (Ghi nhận)
+    </button>
+    <button type="button" class="pz-nh-menu-btn" onclick="pzCloseNopHupMenu(); switchTab('water'); openOffCourtModal && openOffCourtModal();">
+      🥤 Húp (Ghi nhận)
+    </button>
+    <button type="button" class="pz-nh-menu-btn" onclick="pzCloseNopHupMenu(); switchTab('water');">
+      📋 Bảng Nộp &amp; Húp
+    </button>
+  </div>
+  <button type="button" id="pzNopHupToggle" onclick="pzToggleNopHupMenu()" title="Mở menu Nhóm Nộp Húp">
+    <span style="font-size:15px;line-height:1;">☰</span>
+    <span>Nhóm Nộp Húp</span>
+  </button>
+</div>
+
+<script src="assets/js/05-water-menu.js"></script>
+<script src="assets/js/06-checkin-download.js"></script>
+<script src="assets/js/07-legacy-ui-cleanup.js"></script>
+
+<!-- Styles consolidated in assets/css/styles.css -->
+<nav id="pzMobileDock" aria-label="Điều hướng nhanh trên điện thoại"></nav>
+<script id="pz-post-login-experience-v10-js" src="assets/js/08-post-login-experience.js"></script>
+
+
+<script id="pz-guest-requests-v13" src="assets/js/09-guest-requests.js"></script>
+
+
+<!-- Styles consolidated in assets/css/styles.css -->
+
+
+<!-- PeakZone Pro: member QR card + staff scan -->
+<!-- Styles consolidated in assets/css/styles.css -->
+<div id="pzMemberQrModal" role="dialog" aria-modal="true">
+ <div class="pz-qr-panel text-center space-y-3">
+  <div class="flex justify-between items-center"><h3 class="font-bold text-white">QR thành viên PeakZone</h3><button type="button" onclick="pzCloseMemberQr()" class="text-2xl">×</button></div>
+  <p id="pzMemberQrName" class="text-sm text-slate-300"></p>
+  <img id="pzMemberQrImage" alt="Mã QR thành viên" class="mx-auto w-56 h-56 bg-white rounded-xl p-2">
+  <p class="text-xs text-slate-400">Đưa mã này cho nhân viên quét khi khách đến sân.</p>
+  <button type="button" onclick="pzPrintMemberQr()" class="pz-btn-lime px-4 py-2 rounded-lg font-bold text-sm">In / lưu thẻ QR</button>
+ </div>
+</div>
+<div id="pzMemberScanModal" role="dialog" aria-modal="true">
+ <div class="pz-qr-panel space-y-3">
+  <div class="flex justify-between items-center"><h3 class="font-bold text-white">Quét QR thành viên</h3><button type="button" onclick="pzStopMemberScan()" class="text-2xl">×</button></div>
+  <video id="pzMemberScanVideo" autoplay playsinline muted class="w-full rounded-xl bg-black max-h-72"></video>
+  <p id="pzMemberScanStatus" class="text-xs text-slate-300">Đang chuẩn bị camera…</p>
+  <p class="text-[11px] text-slate-500">Cần cấp quyền camera và dùng HTTPS hoặc localhost. Nếu thiết bị không hỗ trợ quét QR, có thể nhập mã thành viên thủ công.</p>
+  <input id="pzMemberManualCode" placeholder="Nhập mã thành viên (ID)">
+  <button type="button" onclick="pzCheckinMember(document.getElementById('pzMemberManualCode').value)" class="pz-btn-lime w-full py-2 rounded-lg font-bold">Xác nhận mã</button>
+ </div>
+</div>
+<script id="pz-member-qr-script" src="assets/js/10-member-qr.js"></script>
+<!-- Styles consolidated in assets/css/styles.css -->
+<script id="pz-tournaments-and-owner-reviews-v1" src="assets/js/11-tournaments-owner-reviews.js"></script>
+
+
+
+<script id="pz-venue-gallery-reviews-v2" src="assets/js/12-venue-gallery-reviews.js"></script>
+
+
+
+<script id="pz-close-revenue-v2" src="assets/js/13-revenue-close.js"></script>
+
+
+
+<!-- PEAKZONE GLOBAL NAVY + EMERALD THEME: same palette on desktop and mobile -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<script src="assets/js/14-camera-checkin.js"></script>
+<script id="pz-fb-caption-random" src="assets/js/15-social-caption.js"></script>
+<script id="pz-venue-membership-public-v1" src="assets/js/16-venue-membership.js"></script>
+<script id="pz-push-notifications-v1" src="assets/js/17-push-notifications.js"></script>
+
+</body>
+</html>
+
+
+
+
+
+
+<!-- PZ MOBILE CONTRAST PATCH v2 -->
+
+<!-- Styles consolidated in assets/css/styles.css -->
+
+
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<!-- PZ MOBILE LIGHT THEME: phone-only; desktop styles remain unchanged -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<!-- PZ FRESH COLOR PATCH v3: lively leaderboard and exchange log -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+<!-- Styles consolidated in assets/css/styles.css -->
+<!-- Styles consolidated in assets/css/styles.css -->
+
+
+<!-- Styles consolidated in assets/css/styles.css -->
+
+
+<!-- PZ PUSH NOTIFICATIONS v1: customer opt-in + owner broadcast -->
+
